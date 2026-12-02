@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Kim Long Studio</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7fb;
+    --panel: #ffffff;
+    --fg: #14161f;
+    --muted: #5b6172;
+    --line: #e2e5ee;
+    --accent: #0f9d8a;
+    --accent-ink: #ffffff;
+    --soon: #8a90a2;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0f1117;
+      --panel: #171a23;
+      --fg: #eef0f6;
+      --muted: #9aa1b4;
+      --line: #262b38;
+      --accent: #3ddcc4;
+      --accent-ink: #06201c;
+      --soon: #6b7286;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1117;
+    --panel: #171a23;
+    --fg: #eef0f6;
+    --muted: #9aa1b4;
+    --line: #262b38;
+    --accent: #3ddcc4;
+    --accent-ink: #06201c;
+    --soon: #6b7286;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding-block: 48px 64px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+  .mark {
+    width: 40px; height: 40px; border-radius: 10px; background: var(--accent);
+    color: var(--accent-ink); display: grid; place-items: center; font-weight: 700;
+  }
+  .brand { font-weight: 700; letter-spacing: .01em; font-size: 18px; }
+  h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+  .lead { color: var(--muted); max-width: 60ch; margin: 0 0 40px; font-size: 16px; }
+  .label { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  }
+  .card h2 { font-size: 17px; margin: 0; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .card .tag {
+    align-self: flex-start; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .card.live .tag { border-color: var(--accent); color: var(--accent); }
+  .card.soon { opacity: .75; }
+  .card.soon .tag { color: var(--soon); }
+  .btn {
+    margin-top: auto; align-self: flex-start; text-decoration: none; font-weight: 600;
+    background: var(--accent); color: var(--accent-ink); padding: 9px 14px; border-radius: 10px; font-size: 14px;
+  }
+  footer { margin-top: 56px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="mark">KL</div>
+      <div class="brand">Kim Long Studio</div>
+    </header>
+
+    <h1>Công cụ sáng tạo dùng ngay trên web</h1>
+    <p class="lead">Chọn một công cụ bên dưới để bắt đầu. Mọi xử lý chạy trên trình duyệt của bạn, ảnh không được tải lên máy chủ.</p>
+
+    <p class="label">Công cụ</p>
+    <div class="grid">
+      <article class="card live">
+        <span class="tag">Có sẵn</span>
+        <h2>Tách nhân vật</h2>
+        <p>Tách ảnh nhân vật thành các bộ phận có thể cử động: đầu, thân, tay, chân, giày. Có khung xương tự động và hoàn tác.</p>
+        <a class="btn" href="tach-nhan-vat.html">Mở công cụ</a>
+      </article>
+
+      <article class="card soon">
+        <span class="tag">Sắp có</span>
+        <h2>Công cụ thứ hai</h2>
+        <p>Sẽ được thêm vào đây khi sẵn sàng.</p>
+      </article>
+
+      <article class="card soon">
+        <span class="tag">Sắp có</span>
+        <h2>Công cụ thứ ba</h2>
+        <p>Sẽ được thêm vào đây khi sẵn sàng.</p>
+      </article>
+    </div>
+
+    <footer>© Kim Long Studio</footer>
+  </div>
+</body>
+</html>
