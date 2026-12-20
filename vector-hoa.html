@@ -212,9 +212,13 @@ body {
 
 .t-status { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 12px; font-family: var(--f-mono); font-size: .8rem; line-height: 1.45; color: var(--ink); }
 .t-status #stat { min-width: 0; overflow-wrap: anywhere; }
-.busy { flex: none; position: relative; width: 72px; height: 4px; background: var(--rule); overflow: hidden; }
-.busy::after { content: ""; position: absolute; inset: 0; width: 40%; background: var(--verm); animation: slide 1.1s ease-in-out infinite; }
-@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+.busy { flex: none; display: flex; gap: 3px; width: 84px; height: 6px; }
+.busy i { flex: 1; position: relative; overflow: hidden; background: var(--rule); }
+.busy[data-step="2"] i:nth-child(1), .busy[data-step="3"] i:nth-child(-n+2) { background: var(--verm); }
+.busy[data-step="1"] i:nth-child(1)::after, .busy[data-step="2"] i:nth-child(2)::after, .busy[data-step="3"] i:nth-child(3)::after {
+  content: ""; position: absolute; inset: 0; background: var(--verm); animation: step-pulse .9s ease-in-out infinite alternate;
+}
+@keyframes step-pulse { from { opacity: .25; } to { opacity: 1; } }
 
 /* chọn cách xem */
 .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px var(--gy) 0 var(--gx); }
@@ -231,6 +235,21 @@ body {
 .cut-ctl { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; min-width: 0; font-size: .85rem; color: var(--ink-2); }
 .cut-ctl input[type=range] { flex: 1; min-width: 0; height: 44px; accent-color: var(--verm); background: transparent; cursor: ew-resize; }
 .cut-ctl input[type=range]:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* phóng to và dịch ảnh */
+.zoom-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.zoom-ctl .lbl { margin-right: 4px; }
+.zb {
+  min-width: 44px; min-height: 44px; padding: 0 12px; font: 600 1rem/1 var(--f-body); color: var(--ink); background: transparent;
+  border: 2px solid var(--ink); border-radius: 2px; cursor: pointer; white-space: nowrap;
+}
+.zb, .tb { -webkit-tap-highlight-color: transparent; }
+.zb:hover:not(:disabled) { background: var(--surface); }
+.zb:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.zb:active:not(:disabled) { transform: translate(1px, 1px); }
+.zb:disabled { cursor: not-allowed; border-style: dashed; border-color: var(--rule); color: var(--ink-2); }
+.zfit { font-size: .9rem; }
+.zval { min-width: 3em; text-align: center; font-family: var(--f-mono); font-size: .85rem; color: var(--ink); }
 
 /* khung hai ảnh */
 .app-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -250,6 +269,12 @@ body {
   position: absolute; top: 8px; left: 8px; z-index: 1; pointer-events: none; font-family: var(--f-mono); font-size: .7rem; font-weight: 600;
   letter-spacing: .1em; text-transform: uppercase; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); padding: 3px 8px;
 }
+.pane { -webkit-user-select: none; user-select: none; }
+.pane img { transform-origin: 50% 50%; -webkit-user-drag: none; }
+.pane img.px { image-rendering: pixelated; }
+#stage:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+#stage.zoomed .pane { overflow: hidden; touch-action: none; cursor: grab; }
+#stage.zoomed.panning .pane { cursor: grabbing; }
 .pane img { display: block; max-width: 100%; max-height: min(78vh, 900px); width: auto; height: auto; }
 .empty { padding: 24px; text-align: center; color: var(--ink-2); max-width: 340px; }
 .drop { display: grid; gap: 12px; justify-items: center; padding: 28px 24px; border: 2px dashed var(--ink-2); background: color-mix(in srgb, var(--bg) 82%, transparent); color: var(--ink); max-width: 380px; }
@@ -298,7 +323,7 @@ body {
   .view-bar { padding-top: 10px; }
   .seg-opt span { padding: 0 12px; }
 }
-@media (prefers-reduced-motion: reduce) { .busy::after { animation: none; width: 100%; opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .busy i::after { animation: none !important; opacity: .7; } }
 
 </style>
 </head>
@@ -317,7 +342,7 @@ body {
   <div class="step"><span class="step-n" aria-hidden="true">01</span><label class="tb file-btn">Mở ảnh<input type="file" id="file" accept="image/*"></label></div>
   <div class="step"><span class="step-n" aria-hidden="true">02</span><button type="button" class="tb primary off" id="run" disabled>Vector hóa</button></div>
   <div class="step"><span class="step-n" aria-hidden="true">03</span><button type="button" class="tb" id="dl" disabled>Tải SVG</button><button type="button" class="tb" id="dlPng" disabled>Tải PNG</button></div>
-  <div class="t-status" role="status" aria-live="polite"><span class="busy" id="busy" hidden aria-hidden="true"></span><span id="stat">Chưa có ảnh. Bước 1: mở một ảnh nhân vật.</span></div>
+  <div class="t-status" role="status" aria-live="polite"><span class="busy" id="busy" data-step="1" hidden aria-hidden="true"><i></i><i></i><i></i></span><span id="stat">Chưa có ảnh. Bước 1: mở một ảnh nhân vật.</span></div>
 </div>
 
   <div class="view-bar">
@@ -332,9 +357,17 @@ body {
       <input type="range" id="wipe" min="0" max="100" step="1" value="50" aria-label="Vị trí đường chia giữa ảnh gốc và kết quả SVG">
       <span aria-hidden="true">SVG</span>
     </div>
+    <div class="zoom-ctl" id="zoomCtl" role="group" aria-label="Phóng to hoặc thu nhỏ cả hai ảnh cùng lúc">
+      <span class="lbl" aria-hidden="true">Phóng</span>
+      <button type="button" class="zb" id="zOut" aria-label="Thu nhỏ" disabled>−</button>
+      <output class="zval" id="zVal" aria-live="polite">×1</output>
+      <button type="button" class="zb" id="zIn" aria-label="Phóng to" disabled>+</button>
+      <button type="button" class="zb zfit" id="zFit" disabled>Vừa khung</button>
+    </div>
   </div>
 
-  <div id="stage" data-mode="both" role="group" aria-label="Ảnh gốc và kết quả SVG">
+  <div id="stage" data-mode="both" role="group" aria-label="Ảnh gốc và kết quả SVG" aria-describedby="stage-hint" tabindex="0">
+    <span class="vh" id="stage-hint">Khi đã có ảnh: phím cộng và trừ để phóng, phím 0 để về vừa khung, phím mũi tên để dịch ảnh khi đã phóng. Kéo bằng chuột hoặc ngón tay để dịch. Cả hai ảnh luôn phóng và dịch cùng nhau.</span>
     <div class="pane pane-orig" id="paneOrig">
       <div class="pane-h">Ảnh gốc</div>
       <div class="empty" id="emptyOrig">
@@ -345,15 +378,16 @@ body {
           <small>Hoặc dán ảnh bằng Ctrl+V (⌘V trên Mac). PNG, JPG hoặc WebP.</small>
         </div>
       </div>
-      <img id="imgOrig" alt="Ảnh gốc" hidden>
+      <img id="imgOrig" alt="Ảnh gốc" hidden draggable="false">
     </div>
     <div class="pane pane-svg" id="paneSvg">
       <div class="pane-h">Kết quả SVG</div>
       <div class="empty" id="emptySvg">Bấm “Vector hóa” để tạo kết quả.</div>
-      <img id="imgSvg" alt="Kết quả SVG" hidden>
+      <img id="imgSvg" alt="Kết quả SVG" hidden draggable="false">
     </div>
     <div id="cutline" aria-hidden="true"></div>
   </div>
+  <p class="t-note">Phóng to: nút + −, Ctrl + cuộn chuột, chụm hai ngón hoặc bấm đúp. Kéo để dịch, cả hai ảnh đi cùng nhau. Từ ×2,5 trở lên, ảnh gốc hiện điểm ảnh thật.</p>
   <p class="t-note">Ảnh được xử lý ngay trên máy bạn và không tải lên đâu cả. Ảnh có cạnh dài hơn 1600 px được thu nhỏ về 1600 px trước khi xử lý.</p>
 </main>
 <div class="toast" id="toast" role="alert"></div>
@@ -1907,17 +1941,25 @@ function buildSvg(prep, P) {
     if(!src) return;
     const job = ++jobId, input = src;
     $('run').disabled = true; $('run').textContent = 'Đang chạy…'; $('dl').disabled = true; $('dlPng').disabled = true;
-    setStat('Đang xử lý ảnh… thường mất vài giây, trang có thể khựng nhẹ.');
+    setStat('Bước 1/3 · Đọc ảnh và tách nền… thường mất vài giây, trang có thể khựng nhẹ.');
+    const __t = [performance.now()];
     await paint();
     const cands = [{}];
     try {
       const prep = prepare({ w: input.w, h: input.h, rgba: input.px }, true);
+      __t.push(performance.now());
       let best = null;
       for (let i = 0; i < cands.length; i++) {
-        setStat('Đang dựng đường nét…');
-        await tick();
+        setStat('Bước 2/3 · Dựng vùng màu và đường nét…');
+        await paint();
         const P = Object.assign({}, BASE, cands[i]);
-        const out = await closeHoles(buildSvg(prep, P), P);
+        const built = buildSvg(prep, P);
+        __t.push(performance.now());
+        setStat('Bước 3/3 · Khép khe hở giữa các mảng…');
+        await paint();
+        const out = await closeHoles(built, P);
+        __t.push(performance.now());
+        window.__stageMs = [__t[1] - __t[0], __t[2] - __t[1], __t[3] - __t[2]].map(Math.round);
         if (!best) best = out;   // một cấu hình: không cần chấm điểm
       }
       if (job !== jobId) { window.__n = (window.__n || 0) + 1; return; }   // ảnh đã đổi trong lúc chạy: bỏ kết quả cũ
@@ -1971,43 +2013,162 @@ function buildSvg(prep, P) {
   "use strict";
   const $ = id => document.getElementById(id);
   const stage = $('stage'), run = $('run'), busy = $('busy'), wipe = $('wipe'), vBoth = $('v-both'), vWipe = $('v-wipe'),
-        cutCtl = $('cutCtl'), imgSvg = $('imgSvg'), bar = document.querySelector('.t-bar');
+        cutCtl = $('cutCtl'), imgSvg = $('imgSvg'), oi = $('imgOrig'), bar = document.querySelector('.t-bar'), stat = $('stat'),
+        zIn = $('zIn'), zOut = $('zOut'), zFit = $('zFit'), zVal = $('zVal');
+
   function setMode(m){
     stage.dataset.mode = m; cutCtl.hidden = (m !== 'wipe');
     (m === 'wipe' ? vWipe : vBoth).checked = true;
   }
-  // vị trí đường chia tính theo ẢNH (không phải theo khung), để kéo từ 0 đến 100% là quét hết ảnh
+
+  // ---------- phóng to và dịch ảnh: một trạng thái chung cho cả hai khung ----------
+  const Z = { z: 1, tx: 0, ty: 0 }, ZMIN = 1, ZMAX = 16;
+  const hasImg = () => !oi.hidden || !imgSvg.hidden;
+  const visImg = () => !oi.hidden ? oi : (!imgSvg.hidden ? imgSvg : null);
+  const fmt = z => '×' + String(Math.round(z * 10) / 10).replace('.', ',');
+  // hai khung cùng kích thước và ảnh luôn nằm giữa khung, nên lấy tâm khung làm gốc cho cả hai
+  const paneBox = p => { const r = p.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; };
+
+  function clampPan(){
+    const im = visImg();
+    if (!im) { Z.tx = Z.ty = 0; return; }
+    const pb = paneBox(im.closest('.pane'));
+    // luôn chừa lại ít nhất 64 px ảnh trong khung để không kéo mất ảnh
+    const mx = Math.max(0, (im.offsetWidth * Z.z + pb.w) / 2 - 64), my = Math.max(0, (im.offsetHeight * Z.z + pb.h) / 2 - 64);
+    Z.tx = Math.max(-mx, Math.min(mx, Z.tx)); Z.ty = Math.max(-my, Math.min(my, Z.ty));
+  }
+
+  // vị trí đường chia tính theo phần ẢNH đang nhìn thấy (không phải theo khung), để kéo từ 0 đến 100% là quét hết phần đó
   function applyCut(){
-    const pct = Number(wipe.value) / 100, oi = $('imgOrig');
+    const pct = Number(wipe.value) / 100;
     let left = (pct * 100) + '%';
     if (!oi.hidden) {
       const pane = $('paneOrig').getBoundingClientRect(), im = oi.getBoundingClientRect();
-      if (im.width > 0) left = (im.left - pane.left + pct * im.width) + 'px';
+      const a = Math.max(im.left, pane.left), b = Math.min(im.right, pane.right);
+      if (b > a) left = (a - pane.left + pct * (b - a)) + 'px';
     }
     stage.style.setProperty('--cut', left);
-    wipe.setAttribute('aria-valuetext', 'Đường chia ở ' + Math.round(pct * 100) + '% bề ngang ảnh: bên trái là ảnh gốc, bên phải là kết quả SVG');
+    wipe.setAttribute('aria-valuetext', 'Đường chia ở ' + Math.round(pct * 100) + '% bề ngang phần ảnh đang xem: bên trái là ảnh gốc, bên phải là kết quả SVG');
   }
+
+  function applyZ(){
+    if (Z.z <= ZMIN + 1e-6) { Z.z = 1; Z.tx = Z.ty = 0; } else clampPan();
+    const t = Z.z === 1 ? '' : 'translate(' + Z.tx.toFixed(2) + 'px,' + Z.ty.toFixed(2) + 'px) scale(' + Z.z.toFixed(4) + ')';
+    oi.style.transform = t; imgSvg.style.transform = t;
+    stage.classList.toggle('zoomed', Z.z > 1);
+    oi.classList.toggle('px', Z.z >= 2.5);      // đủ lớn thì cho thấy điểm ảnh thật của ảnh gốc, không làm mịn
+    zVal.textContent = fmt(Z.z);
+    const has = hasImg();
+    zIn.disabled = zOut.disabled = zFit.disabled = !has;
+    applyCut();
+  }
+
+  function zoomTo(nz, cx, cy, pane){
+    if (!hasImg()) return;
+    nz = Math.max(ZMIN, Math.min(ZMAX, nz));
+    const pb = paneBox(pane || $('paneOrig'));
+    if (cx == null) { cx = pb.x; cy = pb.y; }
+    const px = cx - pb.x, py = cy - pb.y, k = nz / Z.z;   // giữ nguyên điểm ảnh đang nằm dưới con trỏ
+    Z.tx = px - (px - Z.tx) * k; Z.ty = py - (py - Z.ty) * k; Z.z = nz;
+    applyZ();
+  }
+  zIn.addEventListener('click', () => zoomTo(Z.z * 1.5));
+  zOut.addEventListener('click', () => zoomTo(Z.z / 1.5));
+  zFit.addEventListener('click', () => zoomTo(1));
+
+  // Ctrl + cuộn chuột (cũng là cử chỉ chụm trên bàn rê). Cuộn thường vẫn cuộn trang.
+  stage.addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey) || !hasImg()) return;
+    e.preventDefault();
+    zoomTo(Z.z * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0022)), e.clientX, e.clientY, e.target.closest('.pane'));
+  }, { passive: false });
+
+  // kéo để dịch (chuột, bút, ngón tay), hai ngón để chụm; bấm đúp để phóng 3 lần hoặc về vừa khung
+  const pts = new Map(); let g = null, lastTap = null;
+  stage.addEventListener('pointerdown', e => {
+    const pane = e.target.closest('.pane');
+    if (!pane || !hasImg() || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button, a, label, input')) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    if (pts.size === 1) g = { type: 'pan', sx: e.clientX, sy: e.clientY, tx: Z.tx, ty: Z.ty, moved: false, pane };
+    else if (pts.size === 2) { const [a, b] = [...pts.values()]; g = { type: 'pinch', d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: Z.z, pane }; }
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!g) return;
+    if (g.type === 'pan') {
+      const dx = e.clientX - g.sx, dy = e.clientY - g.sy;
+      if (!g.moved && Math.hypot(dx, dy) > 6) g.moved = true;
+      if (g.moved && Z.z > 1) { Z.tx = g.tx + dx; Z.ty = g.ty + dy; stage.classList.add('panning'); applyZ(); }
+    } else if (g.type === 'pinch' && pts.size >= 2) {
+      const [a, b] = [...pts.values()];
+      zoomTo(g.z * Math.hypot(a.x - b.x, a.y - b.y) / g.d, (a.x + b.x) / 2, (a.y + b.y) / 2, g.pane);
+    }
+  });
+  function endPtr(e){
+    if (!pts.delete(e.pointerId)) return;
+    stage.classList.remove('panning');
+    if (g && g.type === 'pan' && !g.moved && e.type === 'pointerup') {
+      const now = performance.now();
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        lastTap = null;
+        if (Z.z > 1) zoomTo(1); else zoomTo(3, e.clientX, e.clientY, g.pane);
+      } else lastTap = { t: now, x: e.clientX, y: e.clientY };
+    }
+    g = null;
+  }
+  stage.addEventListener('pointerup', endPtr); stage.addEventListener('pointercancel', endPtr);
+
+  // bàn phím khi khung ảnh đang được chọn: thay thế hoàn toàn cho thao tác kéo
+  stage.addEventListener('keydown', e => {
+    if (e.target !== stage || e.altKey || e.ctrlKey || e.metaKey || !hasImg()) return;
+    const s = 48; let used = true;
+    switch (e.key) {
+      case '+': case '=': zoomTo(Z.z * 1.5); break;
+      case '-': case '_': zoomTo(Z.z / 1.5); break;
+      case '0': zoomTo(1); break;
+      case 'ArrowLeft':  if (Z.z > 1) { Z.tx += s; applyZ(); } else used = false; break;
+      case 'ArrowRight': if (Z.z > 1) { Z.tx -= s; applyZ(); } else used = false; break;
+      case 'ArrowUp':    if (Z.z > 1) { Z.ty += s; applyZ(); } else used = false; break;
+      case 'ArrowDown':  if (Z.z > 1) { Z.ty -= s; applyZ(); } else used = false; break;
+      default: used = false;
+    }
+    if (used) e.preventDefault();
+  });
+
   vBoth.addEventListener('change', () => setMode('both'));
   vWipe.addEventListener('change', () => { setMode('wipe'); applyCut(); });
   wipe.addEventListener('input', applyCut);
-  $('imgOrig').addEventListener('load', applyCut); imgSvg.addEventListener('load', applyCut);
-  if ('ResizeObserver' in window) new ResizeObserver(applyCut).observe(stage); else window.addEventListener('resize', applyCut);
+  oi.addEventListener('load', () => { Z.z = 1; Z.tx = Z.ty = 0; applyZ(); });   // ảnh mới: về vừa khung
+  imgSvg.addEventListener('load', applyZ);
+  if ('ResizeObserver' in window) new ResizeObserver(applyZ).observe(stage); else window.addEventListener('resize', applyZ);
+
   // chỉ cho kéo so sánh khi đã có kết quả; nạp ảnh mới thì quay về xem cạnh nhau
   function syncResult(){
     const has = !imgSvg.hidden;
     vWipe.disabled = !has;
     if (!has && stage.dataset.mode === 'wipe') setMode('both');
+    applyZ();
   }
   new MutationObserver(syncResult).observe(imgSvg, { attributes: true, attributeFilter: ['hidden'] });
-  // thanh tiến trình chạy không xác định khi đang xử lý (không bịa phần trăm)
+  new MutationObserver(applyZ).observe(oi, { attributes: true, attributeFilter: ['hidden'] });
+
+  // tiến độ theo giai đoạn thật của thuật toán (bước 1/3, 2/3, 3/3), không có phần trăm bịa
   function syncBusy(){
     const b = run.disabled && /Đang/.test(run.textContent);
     busy.hidden = !b; stage.setAttribute('aria-busy', String(b));
   }
+  function syncStep(){
+    const m = /Bước (\d)\/3/.exec(stat.textContent);
+    busy.dataset.step = m ? m[1] : '1';
+  }
   new MutationObserver(syncBusy).observe(run, { attributes: true, childList: true, characterData: true, subtree: true });
+  new MutationObserver(syncStep).observe(stat, { childList: true, characterData: true, subtree: true });
+
   // chiều cao thanh nút ở điện thoại, để chừa chỗ phía dưới
   if ('ResizeObserver' in window) new ResizeObserver(() => document.documentElement.style.setProperty('--dock-h', bar.offsetHeight + 'px')).observe(bar);
-  applyCut(); setMode('both'); syncResult(); syncBusy();
+  setMode('both'); syncResult(); syncBusy(); syncStep();
 })();
 </script>
 </body>
