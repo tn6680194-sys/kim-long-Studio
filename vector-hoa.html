@@ -173,6 +173,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .site-nav a { padding: 0 9px; }
   .site-nav { margin-left: -9px; }
 }
+
+/* chuyển trang giữa các trang của xưởng: mờ và trượt nhẹ, logo đứng yên (trình duyệt chưa hỗ trợ thì chuyển trang như thường) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: vt-out .2s ease-in both; }
+  ::view-transition-new(root) { animation: vt-in .4s cubic-bezier(.3, .7, .2, 1) both; }
+  .brand { view-transition-name: brand; }
+}
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 /* ---------- công cụ Vector hóa: "bàn đèn" (tối, cố định) ---------- */
 html { height: 100%; scroll-padding-bottom: calc(var(--dock-h, 0px) + 16px); }
 body {
@@ -192,10 +202,27 @@ body {
 .t-home { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: var(--ink); font-weight: 500; white-space: nowrap; text-decoration-color: var(--verm); }
 .t-left { display: flex; align-items: center; gap: 18px; min-width: 0; }
 
-/* thanh công cụ: ba bước */
-.t-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding: 12px var(--gy) 12px var(--gx); background: var(--bg-2); border-bottom: 1px solid var(--rule); }
-.step { display: flex; align-items: center; gap: 8px; }
-.step-n { font-family: var(--f-mono); font-size: .72rem; font-weight: 600; letter-spacing: .08em; color: var(--ink-2); }
+/* làn việc: ba trạm, chỉ việc đang cần làm là sáng và có nút */
+.lane { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding: 22px var(--gy) 12px var(--gx); background: var(--bg-2); border-bottom: 1px solid var(--rule); }
+.steps { position: relative; display: flex; flex: 0 1 480px; min-width: min(100%, 300px); margin: 0; padding: 0; list-style: none; }
+.st { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-top: 12px; font-weight: 600; font-size: .9rem; color: var(--ink-2); }
+.st::before { content: ""; position: absolute; top: 0; left: 0; right: 5px; height: 4px; background: var(--rule); transition: background-color .3s ease-out; }
+.st i { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 50%; font: 600 .72rem/1 var(--f-mono); font-style: normal; }
+.st[data-s="done"] { color: var(--ink); }
+.st[data-s="done"]::before { background: var(--ink); }
+.st[data-s="done"] i { background: var(--ink); border-color: var(--ink); color: var(--bg-2); font-size: 0; }
+.st[data-s="done"] i::after { content: "✓"; font-size: .8rem; }
+.st[data-s="cur"] { color: var(--ink); }
+.st[data-s="cur"]::before { background: var(--verm); }
+.st[data-s="cur"] i { border-color: var(--verm); background: var(--verm); color: var(--on-verm); }
+/* đầu đọc: tam giác nhỏ chạy dọc làn, như đầu phát trên bảng thời gian */
+.steps::after {
+  content: ""; position: absolute; top: -10px; left: calc((var(--cur, 1) - 1) * 33.3333%); width: 0; height: 0; margin-left: 0;
+  border: 6px solid transparent; border-top-color: var(--verm); border-bottom: 0; transition: left .5s cubic-bezier(.3, .7, .2, 1);
+}
+.t-bar { display: contents; }
+.acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-left: auto; }
+
 .tb {
   position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 0 18px; font: 600 .9375rem/1.2 var(--f-body); color: var(--ink); background: transparent;
@@ -210,7 +237,7 @@ body {
 .tb:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
 .tb:disabled { cursor: not-allowed; border-style: dashed; border-color: var(--rule); color: var(--ink-2); background: transparent; }
 
-.t-status { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 12px; font-family: var(--f-mono); font-size: .8rem; line-height: 1.45; color: var(--ink); }
+.t-status { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 12px; font-family: var(--f-mono); font-size: .8rem; line-height: 1.45; color: var(--ink); }
 .t-status #stat { min-width: 0; overflow-wrap: anywhere; }
 .busy { flex: none; display: flex; gap: 3px; width: 84px; height: 6px; }
 .busy i { flex: 1; position: relative; overflow: hidden; background: var(--rule); }
@@ -304,21 +331,94 @@ body {
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ----- dẫn theo trạng thái: body[data-state] = empty | ready | busy | done -----
+   Mỗi trạng thái chỉ hiện đúng việc cần làm tiếp theo. Nút chưa dùng được thì không hiện (thay vì hiện mờ). */
+body.vec #run, body.vec #dl, body.vec #dlPng, body.vec .file-btn, body.vec .t-status, body.vec .view-bar, body.vec .pane-svg, body.vec .t-note { display: none; }
+body.vec[data-state="empty"] .lane { padding-bottom: 14px; }
+body.vec[data-state="ready"] #run, body.vec[data-state="ready"] .file-btn,
+body.vec[data-state="done"] #dl, body.vec[data-state="done"] #dlPng, body.vec[data-state="done"] .file-btn { display: inline-flex; }
+body.vec[data-state="done"] #dl:disabled, body.vec[data-state="done"] #dlPng:disabled { display: none; }
+body.vec[data-state="ready"] .t-status, body.vec[data-state="busy"] .t-status, body.vec[data-state="done"] .t-status { display: flex; }
+body.vec[data-state="done"] .view-bar { display: flex; }
+body.vec[data-state="done"] .pane-svg { display: grid; }
+body.vec[data-state="empty"] .t-note[data-for="empty"], body.vec[data-state="ready"] .t-note[data-for="ready"], body.vec[data-state="done"] .t-note[data-for="done"] { display: block; }
+body.vec:not([data-state="done"]) #stage { grid-template-columns: minmax(0, 1fr); }
+body.vec[data-state="empty"] .pane-h { display: none; }
+body.vec .tb.file-btn { border-color: var(--rule); }
+body.vec .tb.file-btn:hover { border-color: var(--ink); }
+body.vec #dl::before { content: "↓"; font-size: 1.1em; line-height: 1; }
+body.vec[data-state="ready"] #run { min-height: 52px; padding: 0 28px; font-size: 1.05rem; }
+body.vec[data-state="done"] #dl { min-height: 52px; padding: 0 28px; font-size: 1.05rem; }
+body.vec[data-state="busy"] .t-status { font-size: .95rem; }
+body.vec .busy { width: 108px; height: 8px; }
+
+body.vec[data-state="ready"] .pane img, body.vec[data-state="busy"] .pane img { max-height: max(320px, min(900px, calc(100dvh - 200px))); }
+body.vec[data-state="done"] .pane img { max-height: max(320px, min(900px, calc(100dvh - 262px))); }
+
+/* khung thả ảnh: không còn viền đứt, dùng dấu cắt góc như tờ giấy dựng hình */
+body.vec[data-state="empty"] .pane-orig {
+  background-color: var(--check-b); background-image:
+    linear-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px; border-style: solid;
+}
+.pane-orig .empty { max-width: none; width: 100%; height: 100%; display: grid; place-items: center; padding: 28px 16px; }
+.drop {
+  position: relative; border: 0; background: transparent; max-width: 420px; width: 100%; padding: 40px 28px; gap: 16px;
+  --m: var(--verm); --ml: 22px;
+  background-image:
+    linear-gradient(var(--m), var(--m)), linear-gradient(var(--m), var(--m)), linear-gradient(var(--m), var(--m)), linear-gradient(var(--m), var(--m)),
+    linear-gradient(var(--m), var(--m)), linear-gradient(var(--m), var(--m)), linear-gradient(var(--m), var(--m)), linear-gradient(var(--m), var(--m));
+  background-repeat: no-repeat;
+  background-size: var(--ml) 3px, 3px var(--ml), var(--ml) 3px, 3px var(--ml), var(--ml) 3px, 3px var(--ml), var(--ml) 3px, 3px var(--ml);
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+}
+.drop strong { font-size: clamp(1.45rem, 4vw, 2rem); text-wrap: balance; }
+.drop small { max-width: 30ch; text-wrap: balance; }
+.drop svg { width: 56px; height: 56px; animation: drop-bob 2.4s ease-in-out infinite; }
+@keyframes drop-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+#stage.drag .drop svg { animation-duration: .8s; }
+
+/* đang chạy: một vạch quét ngang ảnh gốc */
+body.vec[data-state="busy"] .pane-orig::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 3px; background: var(--verm); box-shadow: 0 0 18px 2px var(--verm);
+  pointer-events: none; z-index: 2; animation: scan 1.7s cubic-bezier(.5, 0, .5, 1) infinite alternate;
+}
+body.vec[data-state="busy"] .pane-orig img { opacity: .72; }
+@keyframes scan { to { left: calc(100% - 3px); } }
+
+/* có kết quả: khung SVG lộ ra từ trái sang phải, nhắc lại cử chỉ kéo so sánh */
+body.vec[data-state="done"] #stage[data-mode="both"] .pane-svg { animation: reveal .55s cubic-bezier(.3, .7, .2, 1) both; }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .drop svg { animation: none; }
+  .steps::after, .st::before { transition: none; }
+  body.vec[data-state="busy"] .pane-orig::after { animation: none; left: 50%; }
+  body.vec[data-state="done"] #stage[data-mode="both"] .pane-svg { animation: none; }
+}
+
 /* điện thoại: nút nằm ở thanh dưới, vừa tầm ngón cái, trạng thái ngay trên nút */
 @media (max-width: 760px) {
-  body { padding-bottom: var(--dock-h, 200px); }
+  body { padding-bottom: var(--dock-h, 0px); }
   .t-title .ver { display: none; }
   .t-title h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .lane { padding-top: 20px; }
+  .st span:not(.vh) { font-size: .82rem; }
   .t-bar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    padding: 10px var(--gy) calc(10px + env(safe-area-inset-bottom, 0px)) var(--gx); border-top: 2px solid var(--ink); border-bottom: 0;
+    padding: 10px var(--gy) calc(10px + env(safe-area-inset-bottom, 0px)) var(--gx); border-top: 2px solid var(--ink); background: var(--bg-2);
   }
-  .t-status { grid-column: 1 / -1; order: -1; flex: none; font-size: .78rem; }
-  .step { display: contents; }
-  .step-n { display: none; }
+  body.vec[data-state="empty"] .t-bar { display: none; }
+  .t-status { grid-column: 1 / -1; order: -2; flex: none; font-size: .78rem; }
+  .acts { display: contents; }
+  .acts .tb.primary, body.vec[data-state="ready"] .file-btn { grid-column: 1 / -1; }
+  .acts .tb.primary { order: -1; }
   .tb { width: 100%; min-height: 48px; padding: 0 10px; }
+  body.vec[data-state="ready"] #run, body.vec[data-state="done"] #dl { min-height: 56px; }
   #stage { grid-template-columns: minmax(0, 1fr); }
   .pane { min-height: 300px; }
+  body.vec[data-state="empty"] .pane { min-height: 360px; }
   .toast { bottom: calc(var(--dock-h, 0px) + 14px); }
   .view-bar { padding-top: 10px; }
   .seg-opt span { padding: 0 12px; }
@@ -327,7 +427,7 @@ body {
 
 </style>
 </head>
-<body>
+<body class="vec" data-state="empty">
 <a class="skip" href="#main">Bỏ qua, tới vùng làm việc</a>
 <header class="t-head">
   <div class="t-left">
@@ -338,11 +438,21 @@ body {
 </header>
 
 <main id="main" class="app-body" tabindex="-1">
-<div class="t-bar" role="group" aria-label="Các bước vector hóa">
-  <div class="step"><span class="step-n" aria-hidden="true">01</span><label class="tb file-btn">Mở ảnh<input type="file" id="file" accept="image/*"></label></div>
-  <div class="step"><span class="step-n" aria-hidden="true">02</span><button type="button" class="tb primary off" id="run" disabled>Vector hóa</button></div>
-  <div class="step"><span class="step-n" aria-hidden="true">03</span><button type="button" class="tb" id="dl" disabled>Tải SVG</button><button type="button" class="tb" id="dlPng" disabled>Tải PNG</button></div>
-  <div class="t-status" role="status" aria-live="polite"><span class="busy" id="busy" data-step="1" hidden aria-hidden="true"><i></i><i></i><i></i></span><span id="stat">Chưa có ảnh. Bước 1: mở một ảnh nhân vật.</span></div>
+<div class="lane" role="group" aria-label="Vector hóa ảnh theo ba bước">
+  <ol class="steps" id="steps" aria-label="Ba bước">
+    <li class="st" data-s="cur" aria-current="step"><i aria-hidden="true">1</i><span>Ảnh</span><span class="vh st-d" hidden>, xong</span></li>
+    <li class="st" data-s="next"><i aria-hidden="true">2</i><span>Vector hóa</span><span class="vh st-d" hidden>, xong</span></li>
+    <li class="st" data-s="next"><i aria-hidden="true">3</i><span>Tải về</span><span class="vh st-d" hidden>, xong</span></li>
+  </ol>
+  <div class="t-bar">
+    <div class="t-status" role="status" aria-live="polite"><span class="busy" id="busy" data-step="1" hidden aria-hidden="true"><i></i><i></i><i></i></span><span id="stat">Chưa có ảnh.</span></div>
+    <div class="acts">
+      <label class="tb file-btn">Đổi ảnh<input type="file" id="file" accept="image/*"></label>
+      <button type="button" class="tb primary off" id="run" disabled>Vector hóa</button>
+      <button type="button" class="tb" id="dlPng" disabled>Tải PNG</button>
+      <button type="button" class="tb primary" id="dl" disabled>Tải SVG</button>
+    </div>
+  </div>
 </div>
 
   <div class="view-bar">
@@ -373,9 +483,9 @@ body {
       <div class="empty" id="emptyOrig">
         <div class="drop">
           <svg viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M24 6v24M14 21l10 10 10-10"/><path d="M6 32v6a4 4 0 0 0 4 4h28a4 4 0 0 0 4-4v-6"/></svg>
-          <strong>Kéo ảnh nhân vật vào đây</strong>
-          <button type="button" class="tb" id="pickBtn">Chọn ảnh từ máy</button>
-          <small>Hoặc dán ảnh bằng Ctrl+V (⌘V trên Mac). PNG, JPG hoặc WebP.</small>
+          <strong>Thả ảnh nhân vật vào đây</strong>
+          <button type="button" class="tb primary" id="pickBtn">Chọn ảnh</button>
+          <small>hoặc dán Ctrl+V (⌘V trên Mac) · PNG, JPG, WebP</small>
         </div>
       </div>
       <img id="imgOrig" alt="Ảnh gốc" hidden draggable="false">
@@ -387,8 +497,9 @@ body {
     </div>
     <div id="cutline" aria-hidden="true"></div>
   </div>
-  <p class="t-note">Phóng to: nút + −, Ctrl + cuộn chuột, chụm hai ngón hoặc bấm đúp. Kéo để dịch, cả hai ảnh đi cùng nhau. Từ ×2,5 trở lên, ảnh gốc hiện điểm ảnh thật.</p>
-  <p class="t-note">Ảnh được xử lý ngay trên máy bạn và không tải lên đâu cả. Ảnh có cạnh dài hơn 1600 px được thu nhỏ về 1600 px trước khi xử lý.</p>
+  <p class="t-note" data-for="empty">Ảnh được xử lý ngay trên máy bạn, không tải lên đâu cả.</p>
+  <p class="t-note" data-for="ready">Ảnh có cạnh dài hơn 1600 px được thu nhỏ về 1600 px trước khi xử lý.</p>
+  <p class="t-note" data-for="done">Phóng: Ctrl + cuộn chuột, chụm hai ngón hoặc bấm đúp. Kéo để dịch. Từ ×2,5 trở lên, ảnh gốc hiện điểm ảnh thật.</p>
 </main>
 <div class="toast" id="toast" role="alert"></div>
 
@@ -806,14 +917,26 @@ function components(lab, w, h) {
 }
 
 // Vùng nhỏ được gộp vào nhãn láng giềng có đường tiếp giáp dài nhất; vùng cô lập bị bỏ.
-function mergeSmall(lab, w, h, minArea, ink, vivid) {
+// Gộp vùng nhỏ CÓ NHẬN BIẾT MÀU (thay mergeSmall cũ).
+// Cũ: mọi vùng < minArea bị nuốt vào láng giềng có đường biên dài nhất -> sợi tóc, nét mắt, viền mảnh khác màu biến mất (lỗi màu tăng gấp đôi ở mức pixel).
+// Mới: vùng nhỏ chỉ bị gộp khi màu trung bình của nó cách màu láng giềng GẦN NHẤT <= MG_DE (đơn vị Lab);
+//      nếu khác màu rõ hơn thì giữ lại miễn là >= MG_ABS pixel. Đo trên 45 ảnh: ΔE vùng nhân vật 2.75 -> 2.29, pixel lỗi nặng 5.4% -> 3.8%, SVG +13%.
+const MG_DE = 8, MG_ABS = 2;
+function mergeSmall(lab, w, h, minArea, ink, vivid, rgb) {
+  const n = w * h, LL = labOf(rgb, n);
   for (let pass = 0; pass < 3; pass++) {
     const comps = components(lab, w, h);
     comps.sort((a, b) => a.pix.length - b.pix.length);
+    let mx = 0; for (let i = 0; i < n; i++) if (lab[i] > mx) mx = lab[i];
+    const S = new Float64Array((mx + 1) * 4);
+    for (let i = 0; i < n; i++) { const l = lab[i]; if (l < 0) continue; S[l * 4] += LL[i * 3]; S[l * 4 + 1] += LL[i * 3 + 1]; S[l * 4 + 2] += LL[i * 3 + 2]; S[l * 4 + 3]++; }
     let changed = false;
     for (const c of comps) {
       const thr = c.label >= ink ? INK_MIN : (vivid.has(c.label) ? VIVID_MIN : minArea);
       if (c.pix.length >= thr) continue;
+      let m0 = 0, m1 = 0, m2 = 0;
+      for (const p of c.pix) { m0 += LL[p * 3]; m1 += LL[p * 3 + 1]; m2 += LL[p * 3 + 2]; }
+      m0 /= c.pix.length; m1 /= c.pix.length; m2 /= c.pix.length;
       const cnt = new Map();
       for (const p of c.pix) {
         const x = p % w, y = (p / w) | 0;
@@ -825,8 +948,13 @@ function mergeSmall(lab, w, h, minArea, ink, vivid) {
           if (l >= 0 && l !== c.label && (l < ink || c.label >= ink)) cnt.set(l, (cnt.get(l) || 0) + 1);
         }
       }
-      let best = -1, bc = 0;
-      for (const [k, v] of cnt) if (v > bc) { bc = v; best = k; }
+      let best = -1, bd = Infinity;
+      for (const [k] of cnt) {
+        const cn = S[k * 4 + 3]; if (!cn) continue;
+        const d = Math.hypot(S[k * 4] / cn - m0, S[k * 4 + 1] / cn - m1, S[k * 4 + 2] / cn - m2);
+        if (d < bd) { bd = d; best = k; }
+      }
+      if (best >= 0 && bd > MG_DE && c.pix.length >= MG_ABS) continue;   // chi tiết nhỏ nhưng khác màu rõ: giữ
       for (const p of c.pix) lab[p] = best;
       changed = true;
     }
@@ -1874,11 +2002,11 @@ function buildSvg(prep, P) {
   const line = prep.line;
   // Nét không cắt lỗ trong lớp màu (tránh mống mắt bị bao quanh rồi mất); lớp nét vẽ đè lên sau.
   icmLabels(lab, w, h, rgb, ink);
-  mergeSmall(lab, w, h, P.minArea, ink, vivid);
+  mergeSmall(lab, w, h, P.minArea, ink, vivid, rgb);
   fillHoles(lab, w, h, prep.fg);
   const comps = components(lab, w, h);
   const parts = [], gdefs = [];
-  const kept = comps.map(c => c.pix.length >= (c.label >= ink ? INK_MIN : (vivid.has(c.label) ? VIVID_MIN : P.minArea)));
+  const kept = comps.map(c => c.pix.length >= Math.min(MG_ABS, (c.label >= ink ? INK_MIN : (vivid.has(c.label) ? VIVID_MIN : P.minArea))));
   let chainD = null;
   if (CHAIN_ON) {
     const R = new Int32Array(w * h).fill(-1);
@@ -2149,15 +2277,30 @@ function buildSvg(prep, P) {
     const has = !imgSvg.hidden;
     vWipe.disabled = !has;
     if (!has && stage.dataset.mode === 'wipe') setMode('both');
-    applyZ();
+    applyZ(); syncState();
   }
   new MutationObserver(syncResult).observe(imgSvg, { attributes: true, attributeFilter: ['hidden'] });
-  new MutationObserver(applyZ).observe(oi, { attributes: true, attributeFilter: ['hidden'] });
+  new MutationObserver(() => { applyZ(); syncState(); }).observe(oi, { attributes: true, attributeFilter: ['hidden'] });
 
   // tiến độ theo giai đoạn thật của thuật toán (bước 1/3, 2/3, 3/3), không có phần trăm bịa
   function syncBusy(){
     const b = run.disabled && /Đang/.test(run.textContent);
-    busy.hidden = !b; stage.setAttribute('aria-busy', String(b));
+    busy.hidden = !b; stage.setAttribute('aria-busy', String(b)); syncState();
+  }
+  // một trạng thái duy nhất quyết định giao diện chỉ hiện việc cần làm tiếp theo: empty -> ready -> busy -> done
+  const steps = $('steps'), sts = [...steps.children];
+  function syncState(){
+    const b = run.disabled && /Đang/.test(run.textContent);
+    const st = b ? 'busy' : (!imgSvg.hidden ? 'done' : (!oi.hidden ? 'ready' : 'empty'));
+    if (document.body.dataset.state !== st) document.body.dataset.state = st;
+    const cur = st === 'empty' ? 1 : (st === 'done' ? 3 : 2);
+    steps.style.setProperty('--cur', cur);
+    sts.forEach((li, i) => {
+      const n = i + 1, k = n < cur ? 'done' : (n === cur ? 'cur' : 'next');
+      li.dataset.s = k;
+      if (k === 'cur') li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      li.querySelector('.st-d').hidden = k !== 'done';
+    });
   }
   function syncStep(){
     const m = /Bước (\d)\/3/.exec(stat.textContent);

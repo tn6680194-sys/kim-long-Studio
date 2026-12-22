@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kim Long Studio</title>
-<meta name="description" content="Kim Long Studio: nơi có những công cụ để làm hoạt hình, chạy ngay trong trình duyệt. Vector hóa ảnh nhân vật thành SVG, không dùng AI, ảnh không rời khỏi máy bạn.">
+<meta name="description" content="Kim Long Studio: công cụ làm hoạt hình chạy ngay trong trình duyệt. Vector hóa ảnh nhân vật, biên tập kịch bản. Không dùng AI, ảnh không rời khỏi máy bạn.">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,6 +173,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .site-nav a { padding: 0 9px; }
   .site-nav { margin-left: -9px; }
 }
+
+/* chuyển trang giữa các trang của xưởng: mờ và trượt nhẹ, logo đứng yên (trình duyệt chưa hỗ trợ thì chuyển trang như thường) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: vt-out .2s ease-in both; }
+  ::view-transition-new(root) { animation: vt-in .4s cubic-bezier(.3, .7, .2, 1) both; }
+  .brand { view-transition-name: brand; }
+}
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 /* ---------- hình nộm 10 bộ phận ---------- */
 .parts-art { display: block; width: 100%; height: auto; }
 .ghost-s { fill: none; stroke: var(--blue-line); stroke-width: 1.4; stroke-dasharray: 4 4; }
@@ -308,13 +318,13 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     <div class="hero-copy">
       <p class="kicker">Xưởng công cụ làm hoạt hình</p>
       <h1 id="h-hero">Ảnh điểm vào, <span class="u">đường nét<svg viewBox="0 0 300 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 8C50 1 96 13 150 7S260 3 298 8"/></svg></span> ra.</h1>
-      <p class="lead">Kim Long Studio là nơi có những công cụ để làm hoạt hình, chạy ngay trong trình duyệt. Ảnh nhân vật của bạn được xử lý trên máy, không tải lên máy chủ và không dùng AI.</p>
+      <p class="lead">Công cụ làm hoạt hình, chạy ngay trong trình duyệt.</p>
       <div class="cta">
         <a class="btn" href="vector-hoa.html">Mở Vector hóa <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a>
         <a class="link" href="#cong-cu">Xem bảng công cụ</a>
       </div>
       <ul class="facts" aria-label="Điểm chính">
-        <li>Phiên bản 6.8</li><li>Xuất SVG và PNG</li><li>Không cần tài khoản</li>
+        <li>Không dùng AI</li><li>Ảnh ở lại trên máy bạn</li><li>Không cần tài khoản</li>
       </ul>
     </div>
     <figure class="sheet">
@@ -358,40 +368,37 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     <header class="sec-head">
       <p class="kicker">Bảng 02</p>
       <h2 id="h-tools">Bảng công cụ</h2>
-      <p class="sec-note">Một công cụ đã mở cho mọi người dùng, một công cụ đang làm.</p>
     </header>
-    <div class="xs-cols" aria-hidden="true"><span>Khung</span><span>Công cụ</span><span class="c3">Hình</span><span>Trạng thái</span></div>
     <ol class="xsheet">
       <li class="xrow live">
         <span class="fno" aria-hidden="true">01</span>
         <div class="xmain">
           <h3>Vector hóa</h3>
-          <p>Chuyển ảnh nhân vật 2D hoặc anime thành SVG bám sát ảnh gốc: gom màu, nối các mảng chung biên, vẽ đường cong mượt.</p>
-          <ul class="ticks plain">
-            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Ưu tiên giống ảnh gốc hơn là file nhỏ</span></li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Các mảng màu chung biên, không để lộ khe hở</span></li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>So sánh trước và sau bằng thanh kéo, tải SVG hoặc PNG</span></li>
-          </ul>
+          <p>Biến ảnh nhân vật thành SVG bám sát ảnh gốc.</p>
         </div>
         <div class="xthumb" aria-hidden="true"><svg viewBox="100 96 240 190" focusable="false"><use href="#dragon-g"/></svg></div>
-        <div class="xstatus"><span class="stamp stamp-live"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Có sẵn</span><small>Phiên bản 6.8. Chạy được trên điện thoại và máy tính.</small></div>
-        <div class="xgo"><a class="btn" href="vector-hoa.html">Mở công cụ <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+        <div class="xstatus"><span class="stamp stamp-live"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Có sẵn</span></div>
+        <div class="xgo"><a class="btn" href="vector-hoa.html" aria-label="Mở công cụ Vector hóa">Mở công cụ <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
       </li>
-      <li class="xrow wip">
+      <li class="xrow live">
         <span class="fno" aria-hidden="true">02</span>
         <div class="xmain">
+          <h3>Biên tập kịch bản</h3>
+          <p>Soạn từng khung Lời dẫn, Lời thoại. Nghe thử, xuất Word.</p>
+        </div>
+        <div class="xthumb" aria-hidden="true"><svg viewBox="0 0 240 190" focusable="false" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;color:var(--ink)"><rect x="26" y="18" width="188" height="46" style="fill:var(--bg)"/><path d="M26 18v46" style="stroke:var(--blue-line);stroke-width:8"/><path d="M46 32h92M46 44h124M46 54h70" /><path d="M186 33c4 3 4 9 0 12M194 29c7 6 7 16 0 22" style="stroke:var(--verm)"/><rect x="26" y="76" width="188" height="46" style="fill:var(--bg)"/><path d="M26 76v46" style="stroke:var(--verm);stroke-width:8"/><path d="M46 90h58M46 102h134M46 112h96" /><rect x="26" y="134" width="188" height="38" style="fill:var(--bg)"/><path d="M26 134v38" style="stroke:var(--blue-line);stroke-width:8"/><path d="M46 150h110M46 160h64" /></svg></div>
+        <div class="xstatus"><span class="stamp stamp-live"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Có sẵn</span></div>
+        <div class="xgo"><a class="btn" href="bien-tap-kich-ban.html" aria-label="Mở công cụ Biên tập kịch bản">Mở công cụ <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+      </li>
+      <li class="xrow wip">
+        <span class="fno" aria-hidden="true">03</span>
+        <div class="xmain">
           <h3>Tách nhân vật</h3>
-          <p>Tách ảnh nhân vật thành khoảng 10 bộ phận (đầu, thân, tay, chân) để làm rig và hoạt hình, xuất PSD giữ nguyên layer.</p>
-          <ul class="ticks">
-            <li><b class="tk">Đã chạy thử</b><span>Khung xương tự động, tách thân, tay, chân</span></li>
-            <li><b class="tk">Đã chạy thử</b><span>Xuất PSD giữ nguyên layer</span></li>
-            <li><b class="tk">Đang thử</b><span>Tách riêng tóc và mặt</span></li>
-            <li><b class="tk todo">Chưa làm</b><span>Vẽ bù phần bị che</span></li>
-          </ul>
+          <p>Cắt nhân vật thành các bộ phận để làm hoạt hình.</p>
         </div>
         <div class="xthumb" aria-hidden="true"><svg class="parts-art mini" viewBox="0 -26 420 586" role="img" aria-label="Hình nộm tách thành các bộ phận" xmlns="http://www.w3.org/2000/svg"><g class="ghost" aria-hidden="true"><ellipse class="ghost-s" cx="210" cy="66" rx="36" ry="42"/><path class="ghost-s" d="M198,104h24v22c18,2 32,4 34,12l-8,126q-1,6 -8,6h-70q-7,0 -8,-6l-8,-126c2,-8 16,-10 34,-12z"/><line class="ghost-s" x1="160" y1="136" x2="128" y2="204" stroke-width="28" stroke-linecap="round"/><line class="ghost-s" x1="260" y1="136" x2="292" y2="204" stroke-width="28" stroke-linecap="round"/><line class="ghost-s" x1="128" y1="204" x2="114" y2="282" stroke-width="24" stroke-linecap="round"/><line class="ghost-s" x1="292" y1="204" x2="306" y2="282" stroke-width="24" stroke-linecap="round"/><line class="ghost-s" x1="190" y1="264" x2="186" y2="420" stroke-width="38" stroke-linecap="round"/><line class="ghost-s" x1="230" y1="264" x2="234" y2="420" stroke-width="38" stroke-linecap="round"/><path class="ghost-s" d="M205,418h-38v14q0,6 -10,8q-18,4 -18,14v6h66z" /><path class="ghost-s" d="M215,418h38v14q0,6 10,8q18,4 18,14v6h-66z" /></g><g class="links" aria-hidden="true"><line x1="210" y1="66" x2="210" y2="38"/><line x1="144" y1="170" x2="108" y2="170"/><line x1="276" y1="170" x2="312" y2="170"/><line x1="121" y1="243" x2="71" y2="261"/><line x1="299" y1="243" x2="349" y2="261"/><line x1="188" y1="342" x2="168" y2="358"/><line x1="232" y1="342" x2="252" y2="358"/><line x1="178" y1="430" x2="148" y2="464"/><line x1="242" y1="430" x2="272" y2="464"/></g><g class="part part-1" transform="translate(0,-28)"><ellipse class="part-solid" cx="210" cy="66" rx="36" ry="42"/></g><g class="part part-2" transform="translate(0,0)"><path class="part-solid" d="M198,104h24v22c18,2 32,4 34,12l-8,126q-1,6 -8,6h-70q-7,0 -8,-6l-8,-126c2,-8 16,-10 34,-12z"/></g><g class="part part-3" transform="translate(-36,0)"><line class="part-edge" x1="160" y1="136" x2="128" y2="204" stroke-width="32" stroke-linecap="round"/><line class="part-fill" x1="160" y1="136" x2="128" y2="204" stroke-width="28" stroke-linecap="round"/></g><g class="part part-4" transform="translate(36,0)"><line class="part-edge" x1="260" y1="136" x2="292" y2="204" stroke-width="32" stroke-linecap="round"/><line class="part-fill" x1="260" y1="136" x2="292" y2="204" stroke-width="28" stroke-linecap="round"/></g><g class="part part-5" transform="translate(-50,18)"><line class="part-edge" x1="128" y1="204" x2="114" y2="282" stroke-width="28" stroke-linecap="round"/><line class="part-fill" x1="128" y1="204" x2="114" y2="282" stroke-width="24" stroke-linecap="round"/></g><g class="part part-6" transform="translate(50,18)"><line class="part-edge" x1="292" y1="204" x2="306" y2="282" stroke-width="28" stroke-linecap="round"/><line class="part-fill" x1="292" y1="204" x2="306" y2="282" stroke-width="24" stroke-linecap="round"/></g><g class="part part-7" transform="translate(-20,16)"><line class="part-edge" x1="190" y1="264" x2="186" y2="420" stroke-width="42" stroke-linecap="round"/><line class="part-fill" x1="190" y1="264" x2="186" y2="420" stroke-width="38" stroke-linecap="round"/></g><g class="part part-8" transform="translate(20,16)"><line class="part-edge" x1="230" y1="264" x2="234" y2="420" stroke-width="42" stroke-linecap="round"/><line class="part-fill" x1="230" y1="264" x2="234" y2="420" stroke-width="38" stroke-linecap="round"/></g><g class="part part-9" transform="translate(-30,34)"><path class="part-solid" d="M205,418h-38v14q0,6 -10,8q-18,4 -18,14v6h66z" /></g><g class="part part-10" transform="translate(30,34)"><path class="part-solid" d="M215,418h38v14q0,6 10,8q18,4 18,14v6h-66z" /></g></svg></div>
-        <div class="xstatus"><span class="stamp stamp-wip">Đang phát triển</span><small>Chưa mở cho người dùng, chưa có ngày mở.</small></div>
-        <div class="xgo"><a class="btn btn-line" href="tach-nhan-vat-dang-phat-trien.html">Xem tiến độ <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+        <div class="xstatus"><span class="stamp stamp-wip">Đang phát triển</span></div>
+        <div class="xgo"><a class="btn btn-line" href="tach-nhan-vat-dang-phat-trien.html" aria-label="Xem thêm về Tách nhân vật">Xem thêm <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
       </li>
     </ol>
   </section>
@@ -402,9 +409,9 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
       <h2 id="h-pr">Ba điều xưởng giữ</h2>
     </header>
     <ol class="pr-list">
-      <li><span class="pn" aria-hidden="true">1</span><div><h3>Ảnh ở lại trên máy bạn.</h3><p>Mọi bước chạy trong trình duyệt. Không có máy chủ nào nhận ảnh của bạn.</p></div></li>
-      <li><span class="pn" aria-hidden="true">2</span><div><h3>Thuật toán, không dùng AI.</h3><p>Cùng một ảnh cho cùng một kết quả. Không cần GPU, không phải tải mô hình.</p></div></li>
-      <li><span class="pn" aria-hidden="true">3</span><div><h3>Tải về dùng tiếp.</h3><p>SVG và PNG từ Vector hóa. Tách nhân vật sẽ xuất PSD giữ nguyên layer.</p></div></li>
+      <li><span class="pn" aria-hidden="true">1</span><div><h3>Ảnh và chữ ở lại trên máy bạn.</h3><p>Không có máy chủ nào nhận chúng.</p></div></li>
+      <li><span class="pn" aria-hidden="true">2</span><div><h3>Thuật toán, không dùng AI.</h3><p>Cùng một ảnh, cùng một kết quả.</p></div></li>
+      <li><span class="pn" aria-hidden="true">3</span><div><h3>Tải về dùng tiếp.</h3><p>SVG, PNG, Word.</p></div></li>
     </ol>
   </section>
 </main>

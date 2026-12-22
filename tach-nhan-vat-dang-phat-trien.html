@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tách nhân vật, đang phát triển · Kim Long Studio</title>
-<meta name="description" content="Công cụ Tách nhân vật của Kim Long Studio đang trong quá trình phát triển: tiến độ thật, phần đã chạy thử, phần chưa làm.">
+<meta name="description" content="Công cụ Tách nhân vật của Kim Long Studio đang được phát triển. Hãy quay lại sau.">
 <meta name="color-scheme" content="light dark">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -173,6 +173,16 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .site-nav a { padding: 0 9px; }
   .site-nav { margin-left: -9px; }
 }
+
+/* chuyển trang giữa các trang của xưởng: mờ và trượt nhẹ, logo đứng yên (trình duyệt chưa hỗ trợ thì chuyển trang như thường) */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation: vt-out .2s ease-in both; }
+  ::view-transition-new(root) { animation: vt-in .4s cubic-bezier(.3, .7, .2, 1) both; }
+  .brand { view-transition-name: brand; }
+}
+@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
 /* ---------- hình nộm 10 bộ phận ---------- */
 .parts-art { display: block; width: 100%; height: auto; }
 .ghost-s { fill: none; stroke: var(--blue-line); stroke-width: 1.4; stroke-dasharray: 4 4; }
@@ -184,69 +194,28 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .tag text { fill: var(--on-verm); font: 600 12px var(--f-mono); }
 .mini .tag { display: none; }
 .part { transition: transform .2s ease-out; }
-/* ---------- trang Tách nhân vật (đang phát triển) ---------- */
+/* ---------- trang Tách nhân vật (đang phát triển): một trang giới thiệu ngắn ---------- */
 .crumb { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; min-height: 44px; font-family: var(--f-mono); font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
 .crumb a { color: var(--ink); display: inline-flex; align-items: center; min-height: 44px; }
-.dev-hero { display: grid; gap: 36px; padding-block: 8px 56px; align-items: start; }
+.dev-hero { display: grid; gap: 40px; padding-block: 12px 72px; align-items: center; }
 .dev-copy { min-width: 0; }
-.dev-copy h1 { font-size: clamp(2.8rem, 10vw, 5.6rem); line-height: .96; letter-spacing: -.03em; font-weight: 640; margin: 16px 0 22px; }
-.dev-copy .stamp { margin-bottom: 4px; }
-.dev-copy .lead { max-width: 44ch; }
-.dev-note { margin-top: 26px; padding: 16px 18px; background: var(--surface); border: 2px solid var(--ink); border-left-width: 8px; max-width: 48ch; }
-.dev-note b { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; display: block; margin-bottom: 4px; }
-.dev-note p { font-size: .975rem; }
-.dev-cta { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin-top: 28px; }
+.dev-copy h1 { font-size: clamp(2.8rem, 10vw, 5.6rem); line-height: .96; letter-spacing: -.03em; font-weight: 640; margin: 16px 0 22px; text-wrap: balance; }
+.dev-copy .lead { max-width: 40ch; }
+.flow { display: flex; max-width: 460px; margin: 34px 0 0; padding: 0; list-style: none; }
+.flow li { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding-top: 12px; font-weight: 600; font-size: .92rem; color: var(--ink); }
+.flow li::before { content: ""; position: absolute; top: 0; left: 0; right: 6px; height: 4px; background: var(--ink); }
+.flow li:last-child::before { background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 12px); }
+.flow i { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--ink); border-radius: 50%; font: 600 .72rem/1 var(--f-mono); font-style: normal; }
+.wait-line { margin: 34px 0 0; font-family: var(--f-display); font-size: clamp(1.7rem, 4.4vw, 2.4rem); line-height: 1.1; font-weight: 560; font-style: italic; color: var(--verm); }
+.dev-cta { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin-top: 24px; }
 
-.parts-wrap { min-width: 0; background: var(--surface); border: 2px solid var(--ink); padding: 14px 14px 18px; box-shadow: 10px 10px 0 var(--bg-2); }
-.parts-wrap .parts-art { max-height: 62vh; }
-.parts-wrap > p { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; }
-.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin-top: 10px; border-top: 1px solid var(--rule); counter-reset: none; }
-.legend li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule); font-size: .94rem; }
-.legend .n { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--verm); color: var(--on-verm); font: 600 .72rem var(--f-mono); }
-.legend-note { margin-top: 12px; font-size: .88rem; color: var(--ink-2); }
-/* rê chuột vào danh sách thì bộ phận tương ứng nhích ra thêm (nâng cao, không bắt buộc) */
-.parts-wrap:has(.legend li:hover) .part { opacity: .55; }
-.parts-wrap:has(.legend li:nth-child(1):hover) .part-1, .parts-wrap:has(.legend li:nth-child(2):hover) .part-2,
-.parts-wrap:has(.legend li:nth-child(3):hover) .part-3, .parts-wrap:has(.legend li:nth-child(4):hover) .part-4,
-.parts-wrap:has(.legend li:nth-child(5):hover) .part-5, .parts-wrap:has(.legend li:nth-child(6):hover) .part-6,
-.parts-wrap:has(.legend li:nth-child(7):hover) .part-7, .parts-wrap:has(.legend li:nth-child(8):hover) .part-8,
-.parts-wrap:has(.legend li:nth-child(9):hover) .part-9, .parts-wrap:has(.legend li:nth-child(10):hover) .part-10 { opacity: 1; }
+.parts-wrap { margin: 0; min-width: 0; background: var(--surface); border: 2px solid var(--ink); padding: 14px 14px 10px; box-shadow: 10px 10px 0 var(--bg-2); }
+.parts-wrap .parts-art { max-height: 64vh; }
+.parts-wrap figcaption { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 
-.ledger { padding-block: 16px 0; }
-.ledger-row { display: grid; gap: 16px 40px; padding-block: 28px; border-top: 2px solid var(--ink); }
-.ledger-row:last-child { border-bottom: 2px solid var(--ink); }
-.ledger-tag { align-self: start; display: grid; gap: 10px; justify-items: start; }
-.ledger-tag small { font-family: var(--f-mono); font-size: .75rem; color: var(--ink-2); line-height: 1.5; max-width: 26ch; }
-.stamp-todo { border-style: dotted; background: transparent; color: var(--ink-2); border-color: var(--ink-2); }
-.ledger-list { display: grid; gap: 14px; min-width: 0; }
-.ledger-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 12px; }
-.ledger-list li::before { content: ""; width: 8px; height: 8px; margin-top: .62em; background: var(--ink); }
-.ledger-row.wip .ledger-list li::before { background: transparent; border: 2px solid var(--ink); width: 10px; height: 10px; margin-top: .55em; }
-.ledger-row.todo .ledger-list li::before { background: transparent; border: 2px dotted var(--ink-2); width: 10px; height: 10px; margin-top: .55em; }
-.ledger-list b { font-weight: 600; }
-.ledger-list span { display: block; color: var(--ink-2); font-size: .94rem; }
-
-.numbers { margin-top: 56px; display: grid; gap: 20px; padding: 24px; background: var(--surface); border: 2px solid var(--ink); }
-.numbers h2 { font-size: clamp(1.5rem, 3.4vw, 2rem); }
-.numbers dl { display: grid; gap: 14px 32px; margin: 0; }
-.numbers dt { font-family: var(--f-display); font-size: clamp(2.4rem, 7vw, 3.6rem); line-height: 1; font-weight: 500; font-style: italic; }
-.numbers dd { margin: 4px 0 0; color: var(--ink-2); max-width: 40ch; font-size: .95rem; }
-.numbers .src { font-family: var(--f-mono); font-size: .74rem; letter-spacing: .04em; color: var(--ink-2); }
-
-.wait { margin-top: 64px; display: grid; gap: 18px; padding-block: 32px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.wait h2 { font-size: clamp(1.8rem, 4.6vw, 2.6rem); line-height: 1.05; }
-.wait p { max-width: 52ch; margin-top: 10px; }
-
-@media (min-width: 760px) {
-  .ledger-row { grid-template-columns: 230px minmax(0, 1fr); }
-  .numbers dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (min-width: 1000px) {
-  .dev-hero { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 64px; }
-  .wait { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 40px; }
+  .dev-hero { grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 72px; min-height: 62vh; }
 }
-
-.wait-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 
 </style>
 </head>
@@ -255,7 +224,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 <div class="ruler" aria-hidden="true"></div>
 <header class="site-head wrap">
   <a class="brand" href="index.html" aria-label="Kim Long Studio, trang chủ"><svg class="brand-mark" viewBox="0 0 38 38" aria-hidden="true" focusable="false"><circle class="m-ring" cx="19" cy="19" r="14"/><path class="m-cross" d="M2 19h8M28 19h8M19 2v8M19 28v8"/><path class="m-curve" d="M10 24C14 10 22 30 28 13"/><rect class="m-node" x="7.5" y="21.5" width="5" height="5"/><rect class="m-node" x="25.5" y="10.5" width="5" height="5"/></svg><span class="brand-name">Kim Long <em>Studio</em></span></a>
-  <nav class="site-nav" aria-label="Điều hướng chính"><a href="index.html">Trang chủ</a><a href="vector-hoa.html">Vector hóa</a><a class="hide-sm" href="https://github.com/tn6680194-sys/kim-long-Studio" rel="noopener">GitHub</a></nav>
+  <nav class="site-nav" aria-label="Điều hướng chính"><a href="index.html">Trang chủ</a><a href="vector-hoa.html">Vector hóa</a></nav>
 </header>
 
 <main id="main">
@@ -265,67 +234,22 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     <div class="dev-copy">
       <span class="stamp stamp-wip">Đang phát triển</span>
       <h1 id="h-dev">Tách nhân vật</h1>
-      <p class="lead">Cắt một ảnh nhân vật thành khoảng 10 bộ phận (đầu, thân, tay, chân) để làm rig và hoạt hình. Công cụ <strong>đang trong quá trình phát triển</strong>, chưa dùng được và chưa có ngày mở. <strong>Hãy quay lại sau.</strong></p>
+      <p class="lead">Cắt một ảnh nhân vật thành các bộ phận để làm hoạt hình: đầu, thân, tay, chân.</p>
+      <ol class="flow" aria-label="Công cụ sẽ làm gì">
+        <li><i aria-hidden="true">1</i><span>Ảnh nhân vật</span></li>
+        <li><i aria-hidden="true">2</i><span>Các bộ phận</span></li>
+        <li><i aria-hidden="true">3</i><span>Layer</span></li>
+      </ol>
+      <p class="wait-line">Hãy quay lại sau.</p>
       <div class="dev-cta">
         <a class="btn" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M20 12H5M11 6l-6 6 6 6"/></svg>Về trang chủ</a>
-        <a class="btn btn-line" href="vector-hoa.html">Dùng Vector hóa trong lúc chờ <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+        <a class="link" href="vector-hoa.html">Dùng Vector hóa trong lúc chờ</a>
       </div>
-      <div class="dev-note"><b>Vì sao chưa mở</b><p>Xưởng chỉ mở khi công cụ tách đúng trên những ảnh thường gặp mà không bắt người dùng kéo chỉnh khớp bằng tay. Trang này ghi lại đúng phần nào đã chạy, phần nào chưa. <a class="link" href="https://github.com/tn6680194-sys/kim-long-Studio" rel="noopener">Theo dõi trên GitHub</a></p></div>
     </div>
-    <div class="parts-wrap">
-      <p><span>Bảng 02</span><span>Minh hoạ: 10 bộ phận</span></p>
-      <svg class="parts-art" viewBox="0 -26 420 586" role="img" aria-label="Hình nộm tách thành 10 bộ phận, mỗi bộ phận có số từ 1 đến 10" xmlns="http://www.w3.org/2000/svg"><g class="ghost" aria-hidden="true"><ellipse class="ghost-s" cx="210" cy="66" rx="36" ry="42"/><path class="ghost-s" d="M198,104h24v22c18,2 32,4 34,12l-8,126q-1,6 -8,6h-70q-7,0 -8,-6l-8,-126c2,-8 16,-10 34,-12z"/><line class="ghost-s" x1="160" y1="136" x2="128" y2="204" stroke-width="28" stroke-linecap="round"/><line class="ghost-s" x1="260" y1="136" x2="292" y2="204" stroke-width="28" stroke-linecap="round"/><line class="ghost-s" x1="128" y1="204" x2="114" y2="282" stroke-width="24" stroke-linecap="round"/><line class="ghost-s" x1="292" y1="204" x2="306" y2="282" stroke-width="24" stroke-linecap="round"/><line class="ghost-s" x1="190" y1="264" x2="186" y2="420" stroke-width="38" stroke-linecap="round"/><line class="ghost-s" x1="230" y1="264" x2="234" y2="420" stroke-width="38" stroke-linecap="round"/><path class="ghost-s" d="M205,418h-38v14q0,6 -10,8q-18,4 -18,14v6h66z" /><path class="ghost-s" d="M215,418h38v14q0,6 10,8q18,4 18,14v6h-66z" /></g><g class="links" aria-hidden="true"><line x1="210" y1="66" x2="210" y2="38"/><line x1="144" y1="170" x2="108" y2="170"/><line x1="276" y1="170" x2="312" y2="170"/><line x1="121" y1="243" x2="71" y2="261"/><line x1="299" y1="243" x2="349" y2="261"/><line x1="188" y1="342" x2="168" y2="358"/><line x1="232" y1="342" x2="252" y2="358"/><line x1="178" y1="430" x2="148" y2="464"/><line x1="242" y1="430" x2="272" y2="464"/></g><g class="part part-1" transform="translate(0,-28)"><ellipse class="part-solid" cx="210" cy="66" rx="36" ry="42"/><g class="tag" transform="translate(210,66)"><circle r="11"/><text y="4" text-anchor="middle">1</text></g></g><g class="part part-2" transform="translate(0,0)"><path class="part-solid" d="M198,104h24v22c18,2 32,4 34,12l-8,126q-1,6 -8,6h-70q-7,0 -8,-6l-8,-126c2,-8 16,-10 34,-12z"/><g class="tag" transform="translate(210,190)"><circle r="11"/><text y="4" text-anchor="middle">2</text></g></g><g class="part part-3" transform="translate(-36,0)"><line class="part-edge" x1="160" y1="136" x2="128" y2="204" stroke-width="32" stroke-linecap="round"/><line class="part-fill" x1="160" y1="136" x2="128" y2="204" stroke-width="28" stroke-linecap="round"/><g class="tag" transform="translate(144,170)"><circle r="11"/><text y="4" text-anchor="middle">3</text></g></g><g class="part part-4" transform="translate(36,0)"><line class="part-edge" x1="260" y1="136" x2="292" y2="204" stroke-width="32" stroke-linecap="round"/><line class="part-fill" x1="260" y1="136" x2="292" y2="204" stroke-width="28" stroke-linecap="round"/><g class="tag" transform="translate(276,170)"><circle r="11"/><text y="4" text-anchor="middle">4</text></g></g><g class="part part-5" transform="translate(-50,18)"><line class="part-edge" x1="128" y1="204" x2="114" y2="282" stroke-width="28" stroke-linecap="round"/><line class="part-fill" x1="128" y1="204" x2="114" y2="282" stroke-width="24" stroke-linecap="round"/><g class="tag" transform="translate(121,243)"><circle r="11"/><text y="4" text-anchor="middle">5</text></g></g><g class="part part-6" transform="translate(50,18)"><line class="part-edge" x1="292" y1="204" x2="306" y2="282" stroke-width="28" stroke-linecap="round"/><line class="part-fill" x1="292" y1="204" x2="306" y2="282" stroke-width="24" stroke-linecap="round"/><g class="tag" transform="translate(299,243)"><circle r="11"/><text y="4" text-anchor="middle">6</text></g></g><g class="part part-7" transform="translate(-20,16)"><line class="part-edge" x1="190" y1="264" x2="186" y2="420" stroke-width="42" stroke-linecap="round"/><line class="part-fill" x1="190" y1="264" x2="186" y2="420" stroke-width="38" stroke-linecap="round"/><g class="tag" transform="translate(188,342)"><circle r="11"/><text y="4" text-anchor="middle">7</text></g></g><g class="part part-8" transform="translate(20,16)"><line class="part-edge" x1="230" y1="264" x2="234" y2="420" stroke-width="42" stroke-linecap="round"/><line class="part-fill" x1="230" y1="264" x2="234" y2="420" stroke-width="38" stroke-linecap="round"/><g class="tag" transform="translate(232,342)"><circle r="11"/><text y="4" text-anchor="middle">8</text></g></g><g class="part part-9" transform="translate(-30,34)"><path class="part-solid" d="M205,418h-38v14q0,6 -10,8q-18,4 -18,14v6h66z" /><g class="tag" transform="translate(178,430)"><circle r="11"/><text y="4" text-anchor="middle">9</text></g></g><g class="part part-10" transform="translate(30,34)"><path class="part-solid" d="M215,418h38v14q0,6 10,8q18,4 18,14v6h-66z" /><g class="tag" transform="translate(242,430)"><circle r="11"/><text y="4" text-anchor="middle">10</text></g></g></svg>
-      <ol class="legend" aria-label="Danh sách 10 bộ phận"><li><span class="n" aria-hidden="true">1</span>Đầu</li><li><span class="n" aria-hidden="true">2</span>Cổ và thân</li><li><span class="n" aria-hidden="true">3</span>Tay trên trái</li><li><span class="n" aria-hidden="true">4</span>Tay trên phải</li><li><span class="n" aria-hidden="true">5</span>Tay dưới trái</li><li><span class="n" aria-hidden="true">6</span>Tay dưới phải</li><li><span class="n" aria-hidden="true">7</span>Chân trái</li><li><span class="n" aria-hidden="true">8</span>Chân phải</li><li><span class="n" aria-hidden="true">9</span>Giày trái</li><li><span class="n" aria-hidden="true">10</span>Giày phải</li></ol>
-      <p class="legend-note">Khi bật tách riêng tóc và mặt (thử nghiệm), bộ phận số 1 sẽ chia thành hai lớp.</p>
-    </div>
-  </section>
-
-  <section class="ledger wrap" aria-labelledby="h-ledger">
-    <header class="sec-head"><p class="kicker">Sổ tiến độ</p><h2 id="h-ledger">Làm được gì, chưa làm gì</h2></header>
-    <div class="ledger-row done">
-      <div class="ledger-tag"><span class="stamp stamp-live"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Đã chạy thử</span><small>Chạy được trong bản thử của xưởng.</small></div>
-      <ul class="ledger-list">
-        <li><div><b>Tự đặt khung xương 15 khớp</b><span>Suy ra từ hình bóng nhân vật, kéo chỉnh khớp được nếu đặt chưa đúng.</span></div></li>
-        <li><div><b>Tách thân, tay trên, tay dưới, chân, giày, đầu</b><span>Các bộ phận chồng lên nhau theo đúng thứ tự lớp: chân dưới cùng, đầu ở trên.</span></div></li>
-        <li><div><b>Xuất PSD giữ nguyên layer</b><span>Tên layer tiếng Việt, mỗi layer cắt đúng khung riêng. Đã mở lại bằng thư viện đọc PSD để đối chiếu.</span></div></li>
-        <li><div><b>Xuất ZIP gồm ảnh PNG và tệp bo-phan.json</b><span>Tệp này ghi vị trí, thứ tự lớp và khung xương của từng bộ phận.</span></div></li>
-        <li><div><b>Cảnh báo khi bố cục tách bất thường</b><span>Ví dụ vai lệch nhiều, cánh tay dài hơn thân, quá nhiều vùng chưa gán.</span></div></li>
-      </ul>
-    </div>
-    <div class="ledger-row wip">
-      <div class="ledger-tag"><span class="stamp stamp-wip">Đang thử</span><small>Chưa đủ tin cậy nên đang tắt mặc định.</small></div>
-      <ul class="ledger-list">
-        <li><div><b>Tách riêng tóc và mặt</b><span>Da nhợt đi kèm tóc trắng hoặc bạc vẫn tách sai, mắt có lúc rơi vào lớp tóc.</span></div></li>
-      </ul>
-    </div>
-    <div class="ledger-row todo">
-      <div class="ledger-tag"><span class="stamp stamp-todo">Chưa làm</span><small>Đã biết là cần, chưa bắt tay.</small></div>
-      <ul class="ledger-list">
-        <li><div><b>Vẽ bù phần bị che</b><span>Hiện chỉ lan viền khoảng 4 px phía dưới bộ phận chồng lên, chưa vẽ lại phần khuất.</span></div></li>
-        <li><div><b>Xuất từng bộ phận ra SVG</b><span>Nối với công cụ Vector hóa để mỗi bộ phận là một lớp vector.</span></div></li>
-        <li><div><b>Ảnh có nét màu hoặc sàn dính vào nhân vật</b><span>Vẫn dễ tách sai, nhất là khi tay áo cùng màu với thân.</span></div></li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="numbers wrap" aria-labelledby="h-num">
-    <h2 id="h-num">Đã thử bao nhiêu</h2>
-    <dl>
-      <div><dt>0 / 25</dt><dd>ảnh thường (gốc, lật, nền trong suốt, độ phân giải thấp) bị đánh dấu bố cục bất thường.</dd></div>
-      <div><dt>10 / 45</dt><dd>ảnh còn bị đánh dấu khi thêm cả ảnh thử khắc nghiệt: đổi màu, cắt, kéo giãn.</dd></div>
-    </dl>
-    <p class="src">Số liệu đo trên bộ ảnh thử nội bộ của xưởng. Chưa phải đánh giá độc lập.</p>
-  </section>
-
-  <section class="wait wrap" aria-labelledby="h-wait">
-    <div>
-      <h2 id="h-wait">Hãy quay lại sau.</h2>
-      <p>Khi Tách nhân vật mở, nó sẽ có mặt ở bảng công cụ trên trang chủ. Cần vector ngay hôm nay thì công cụ Vector hóa đã mở.</p>
-    </div>
-    <div class="wait-actions">
-      <a class="btn" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M20 12H5M11 6l-6 6 6 6"/></svg>Về trang chủ</a>
-      <a class="btn btn-line" href="vector-hoa.html">Mở Vector hóa <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="arrow" d="M4 12h15M13 6l6 6-6 6"/></svg></a>
-    </div>
+    <figure class="parts-wrap">
+      <svg class="parts-art" viewBox="0 -26 420 586" role="img" aria-label="Hình nộm được tách thành các bộ phận" xmlns="http://www.w3.org/2000/svg"><g class="ghost" aria-hidden="true"><ellipse class="ghost-s" cx="210" cy="66" rx="36" ry="42"/><path class="ghost-s" d="M198,104h24v22c18,2 32,4 34,12l-8,126q-1,6 -8,6h-70q-7,0 -8,-6l-8,-126c2,-8 16,-10 34,-12z"/><line class="ghost-s" x1="160" y1="136" x2="128" y2="204" stroke-width="28" stroke-linecap="round"/><line class="ghost-s" x1="260" y1="136" x2="292" y2="204" stroke-width="28" stroke-linecap="round"/><line class="ghost-s" x1="128" y1="204" x2="114" y2="282" stroke-width="24" stroke-linecap="round"/><line class="ghost-s" x1="292" y1="204" x2="306" y2="282" stroke-width="24" stroke-linecap="round"/><line class="ghost-s" x1="190" y1="264" x2="186" y2="420" stroke-width="38" stroke-linecap="round"/><line class="ghost-s" x1="230" y1="264" x2="234" y2="420" stroke-width="38" stroke-linecap="round"/><path class="ghost-s" d="M205,418h-38v14q0,6 -10,8q-18,4 -18,14v6h66z" /><path class="ghost-s" d="M215,418h38v14q0,6 10,8q18,4 18,14v6h-66z" /></g><g class="links" aria-hidden="true"><line x1="210" y1="66" x2="210" y2="38"/><line x1="144" y1="170" x2="108" y2="170"/><line x1="276" y1="170" x2="312" y2="170"/><line x1="121" y1="243" x2="71" y2="261"/><line x1="299" y1="243" x2="349" y2="261"/><line x1="188" y1="342" x2="168" y2="358"/><line x1="232" y1="342" x2="252" y2="358"/><line x1="178" y1="430" x2="148" y2="464"/><line x1="242" y1="430" x2="272" y2="464"/></g><g class="part part-1" transform="translate(0,-28)"><ellipse class="part-solid" cx="210" cy="66" rx="36" ry="42"/></g><g class="part part-2" transform="translate(0,0)"><path class="part-solid" d="M198,104h24v22c18,2 32,4 34,12l-8,126q-1,6 -8,6h-70q-7,0 -8,-6l-8,-126c2,-8 16,-10 34,-12z"/></g><g class="part part-3" transform="translate(-36,0)"><line class="part-edge" x1="160" y1="136" x2="128" y2="204" stroke-width="32" stroke-linecap="round"/><line class="part-fill" x1="160" y1="136" x2="128" y2="204" stroke-width="28" stroke-linecap="round"/></g><g class="part part-4" transform="translate(36,0)"><line class="part-edge" x1="260" y1="136" x2="292" y2="204" stroke-width="32" stroke-linecap="round"/><line class="part-fill" x1="260" y1="136" x2="292" y2="204" stroke-width="28" stroke-linecap="round"/></g><g class="part part-5" transform="translate(-50,18)"><line class="part-edge" x1="128" y1="204" x2="114" y2="282" stroke-width="28" stroke-linecap="round"/><line class="part-fill" x1="128" y1="204" x2="114" y2="282" stroke-width="24" stroke-linecap="round"/></g><g class="part part-6" transform="translate(50,18)"><line class="part-edge" x1="292" y1="204" x2="306" y2="282" stroke-width="28" stroke-linecap="round"/><line class="part-fill" x1="292" y1="204" x2="306" y2="282" stroke-width="24" stroke-linecap="round"/></g><g class="part part-7" transform="translate(-20,16)"><line class="part-edge" x1="190" y1="264" x2="186" y2="420" stroke-width="42" stroke-linecap="round"/><line class="part-fill" x1="190" y1="264" x2="186" y2="420" stroke-width="38" stroke-linecap="round"/></g><g class="part part-8" transform="translate(20,16)"><line class="part-edge" x1="230" y1="264" x2="234" y2="420" stroke-width="42" stroke-linecap="round"/><line class="part-fill" x1="230" y1="264" x2="234" y2="420" stroke-width="38" stroke-linecap="round"/></g><g class="part part-9" transform="translate(-30,34)"><path class="part-solid" d="M205,418h-38v14q0,6 -10,8q-18,4 -18,14v6h66z" /></g><g class="part part-10" transform="translate(30,34)"><path class="part-solid" d="M215,418h38v14q0,6 10,8q18,4 18,14v6h-66z" /></g></svg>
+      <figcaption>Minh hoạ</figcaption>
+    </figure>
   </section>
 </main>
 <footer class="site-foot wrap">
