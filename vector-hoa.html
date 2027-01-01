@@ -241,8 +241,8 @@ body {
 .t-status #stat { min-width: 0; overflow-wrap: anywhere; }
 .busy { flex: none; display: flex; gap: 3px; width: 84px; height: 6px; }
 .busy i { flex: 1; position: relative; overflow: hidden; background: var(--rule); }
-.busy[data-step="2"] i:nth-child(1), .busy[data-step="3"] i:nth-child(-n+2) { background: var(--verm); }
-.busy[data-step="1"] i:nth-child(1)::after, .busy[data-step="2"] i:nth-child(2)::after, .busy[data-step="3"] i:nth-child(3)::after {
+.busy[data-step="2"] i:nth-child(1) { background: var(--verm); }
+.busy[data-step="1"] i:nth-child(1)::after, .busy[data-step="2"] i:nth-child(2)::after {
   content: ""; position: absolute; inset: 0; background: var(--verm); animation: step-pulse .9s ease-in-out infinite alternate;
 }
 @keyframes step-pulse { from { opacity: .25; } to { opacity: 1; } }
@@ -507,7 +507,12 @@ body.vec[data-state="done"] #stage[data-mode="both"] .pane-svg { animation: reve
 (function(){
   "use strict";
   const MAX_DIM = 1600;   // ảnh lớn hơn được thu về cạnh dài 1600 px trước khi xử lý
-  const UP_MAX = 2, UP_PIXELS = matchMedia('(pointer: coarse)').matches ? 0 : 8e6;   // điện thoại giữ cỡ gốc: phóng 2× tốn gấp đôi bộ nhớ, dễ sập trang   // dò biên trên ảnh phóng to (tối đa 2×, khoảng 8 triệu điểm) để giữ mũi nhọn và nét mảnh
+  // Phóng ảnh trước khi dò biên (tối đa 2×). Điện thoại giới hạn 3 triệu điểm ảnh vì tốn bộ nhớ.
+  const UP_MAX = 2, UP_PIXELS = matchMedia('(pointer: coarse)').matches ? 3e6 : 8e6;
+  // Cờ còn lại nghĩa là lần trước trang sập giữa chừng -> lần này giữ cỡ gốc.
+  const UP_FLAG = 'vh-busy';
+  const flag = v => { try { if (v === undefined) return localStorage.getItem(UP_FLAG); v ? localStorage.setItem(UP_FLAG, v) : localStorage.removeItem(UP_FLAG); } catch (e) {} };
+  const crashed = !!flag();
   const $ = id => document.getElementById(id);
   let src = null, svgBlob = null, svgPreviewUrl = '', origUrl = '';
   let jobId = 0;   // tăng khi nạp ảnh mới hoặc bắt đầu lượt chạy; lượt cũ bỏ kết quả
@@ -548,6 +553,22 @@ body.vec[data-state="done"] #stage[data-mode="both"] .pane-svg { animation: reve
       out[o] = YW[y * 4] * tmp[YI[y * 4] * pw * 4 + x] + YW[y * 4 + 1] * tmp[YI[y * 4 + 1] * pw * 4 + x] + YW[y * 4 + 2] * tmp[YI[y * 4 + 2] * pw * 4 + x] + YW[y * 4 + 3] * tmp[YI[y * 4 + 3] * pw * 4 + x];
     return out;
   }
+  // Lọc song phương: san phẳng nhiễu trong mảng, giữ nguyên mép màu.
+  function bilateral(px, w, h, r, sc){
+    const out = new Uint8ClampedArray(px), wc = new Float32Array(766), ws = [];
+    for (let d = 0; d < 766; d++) wc[d] = Math.exp(-(d * d) / (2 * sc * sc));
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) ws.push([dx, dy, Math.exp(-(dx * dx + dy * dy) / (r * r + 1))]);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = (y * w + x) * 4; let a = 0, b = 0, c = 0, s = 0;
+      for (let i = 0; i < ws.length; i++) {
+        const xx = x + ws[i][0], yy = y + ws[i][1]; if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+        const q = (yy * w + xx) * 4, k = ws[i][2] * wc[Math.abs(px[q] - px[p]) + Math.abs(px[q + 1] - px[p + 1]) + Math.abs(px[q + 2] - px[p + 2])];
+        a += k * px[q]; b += k * px[q + 1]; c += k * px[q + 2]; s += k;
+      }
+      out[p] = a / s; out[p + 1] = b / s; out[p + 2] = c / s;
+    }
+    return out;
+  }
   function loadFile(file){
     if(!file || (file.type && !file.type.startsWith('image/'))){ toast('Hãy chọn một file ảnh'); return; }
     const url = URL.createObjectURL(file);
@@ -560,9 +581,11 @@ body.vec[data-state="done"] #stage[data-mode="both"] .pane-svg { animation: reve
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d', { willReadFrequently: true });
       ctx.drawImage(img, 0, 0, w, h);
-      const k = Math.max(1, Math.min(UP_MAX, Math.sqrt(UP_PIXELS / (w * h))));
+      const k = Math.max(1, Math.min(UP_MAX, crashed ? 1 : Math.sqrt(UP_PIXELS / (w * h))));
       const pw = Math.round(w * k), ph = Math.round(h * k), px = ctx.getImageData(0, 0, w, h).data;
-      src = { w: pw, h: ph, ow: w, oh: h, px: k > 1 ? upscale(px, w, h, pw, ph) : px };
+      if (k > 1) flag('1');
+      src = { w: pw, h: ph, ow: w, oh: h, px: k > 1 ? bilateral(upscale(px, w, h, pw, ph), pw, ph, 3, 30) : px };
+      if (k > 1) flag('');
       if(origUrl) URL.revokeObjectURL(origUrl);
       origUrl = url;
       if(svgPreviewUrl){ URL.revokeObjectURL(svgPreviewUrl); svgPreviewUrl = ''; }
@@ -595,19 +618,13 @@ body.vec[data-state="done"] #stage[data-mode="both"] .pane-svg { animation: reve
   // ---------- thuật toán vector ----------
   const BG_TOL = 50;         // ngưỡng màu nền so với màu viền
   const CORNER_DEG = 60;     // góc gấp được coi là góc nhọn
-  const ISO = 0.4;           // ngưỡng marching squares
-  const MAJ = false;         // lọc đa số 3x3 đã tắt (làm mất nét mảnh)
   const INK_L = 40;          // điểm tối (L < 40) đưa vào lớp tối riêng, không đưa vào k-means
   const INK_CHROMA = 18;
   const VIVID_MIN = 8;      // mảng màu rực (mống mắt, môi) giữ lại khi đủ 8 px
 // tối nhưng có màu (mống mắt, tóc đỏ) không vào lớp tối: giữ trong bảng màu chính
-  const INK_DARK = 18;       // trong lớp tối: L < 18 là nét đen, 18–40 là mảng tối có màu riêng (giữ nếp gấp)
   const INK_MIN = 4;
-const FOLD_MEAN = 45;      // vùng tối: L trung bình < 45
-const FOLD_D = 5;          // nếp gấp: sáng hơn nền tối cục bộ >= 5
 const BG_STOPS = 8;
 const BG_RIDGE = 0.005;
-const FOLD_ON = false;       // nếp gấp tối (đường tối trên áo tối)
 
 // ---------- Tiện ích hình học ----------
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
@@ -636,14 +653,6 @@ for (let i = 0; i < 256; i++) {
   LIN8[i] = R > 0.04045 ? Math.pow((R + 0.055) / 1.055, 2.4) : R / 12.92;
 }
 const labF = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
-function rgbToLab(r, g, b) {
-  const R = LIN8[r], G = LIN8[g], B = LIN8[b];
-  const X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
-  const Y = (R * 0.2126 + G * 0.7152 + B * 0.0722);
-  const Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
-  const fx = labF(X), fy = labF(Y), fz = labF(Z);
-  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
-}
 
 // ---------- Nạp và chuẩn bị ảnh ----------
 function prepare(img, rmBg) {
@@ -672,7 +681,7 @@ function prepare(img, rmBg) {
 const TRIM_TH = 0.5;
 function trimEdge(rgb, w, h, fg) {
   if (!(TRIM_TH > 0)) return;
-  const n = w * h, drop = [];
+  const drop = [];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = y * w + x;
     if (!fg[p]) continue;
@@ -777,8 +786,10 @@ function labOf(rgb, n) {
   if (LAB_CACHE.rgb === rgb && LAB_CACHE.n === n) return LAB_CACHE.L;
   const L = new Float32Array(n * 3);
   for (let p = 0; p < n; p++) {
-    const v = rgbToLab(rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]);
-    L[p * 3] = v[0]; L[p * 3 + 1] = v[1]; L[p * 3 + 2] = v[2];
+    // cùng công thức với rgbToLab, viết tại chỗ để không tạo một mảng cho mỗi điểm ảnh
+    const R = LIN8[rgb[p * 3]], G = LIN8[rgb[p * 3 + 1]], B = LIN8[rgb[p * 3 + 2]];
+    const fx = labF((R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047), fy = labF(R * 0.2126 + G * 0.7152 + B * 0.0722), fz = labF((R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883);
+    L[p * 3] = 116 * fy - 16; L[p * 3 + 1] = 500 * (fx - fy); L[p * 3 + 2] = 200 * (fy - fz);
   }
   LAB_CACHE = { rgb, n, L };
   return L;
@@ -848,59 +859,40 @@ function quantize(prep, K) {
     C = merged;
   }
   const Kc = C.length / 3;
-  const lab = new Int32Array(n).fill(-1);
+  const lab = new Int32Array(n).fill(-1), dark = [], near = new Map();   // near: mã RGB -> tâm gần nhất (ảnh có nhiều điểm trùng màu)
   for (const p of fgIdx) {
-    if (L[p * 3] < INK_L && Math.hypot(L[p * 3 + 1], L[p * 3 + 2]) <= INK_CHROMA) continue;
-    let best = 0, bd = Infinity;
-    for (let k = 0; k < Kc; k++) {
-      const dd = (L[p * 3] - C[k * 3]) ** 2 + (L[p * 3 + 1] - C[k * 3 + 1]) ** 2 + (L[p * 3 + 2] - C[k * 3 + 2]) ** 2;
-      if (dd < bd) { bd = dd; best = k; }
+    if (L[p * 3] < INK_L && Math.hypot(L[p * 3 + 1], L[p * 3 + 2]) <= INK_CHROMA) { dark.push(p); continue; }
+    const key = rgb[p * 3] << 16 | rgb[p * 3 + 1] << 8 | rgb[p * 3 + 2];
+    let best = near.get(key);
+    if (best === undefined) {
+      let bd = Infinity; best = 0;
+      for (let k = 0; k < Kc; k++) {
+        const dd = (L[p * 3] - C[k * 3]) ** 2 + (L[p * 3 + 1] - C[k * 3 + 1]) ** 2 + (L[p * 3 + 2] - C[k * 3 + 2]) ** 2;
+        if (dd < bd) { bd = dd; best = k; }
+      }
+      near.set(key, best);
     }
     lab[p] = best;
   }
   // Vùng tối (L < INK_L): làm mượt độ sáng rồi chia 4 mức cố định, để nếp gấp trên áo tối thành vùng riêng.
   // Ngưỡng mức: <14, <22, <30, còn lại (30–40).
   const KD = 12;
-  const Ls = new Float32Array(n);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+  for (const p of dark) {
+    const x = p % w, y = (p / w) | 0;
     let sum = 0, c = 0;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-      const xx = x + dx, yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-      const q = yy * w + xx;
-      if (fg[q]) { sum += L[q * 3]; c++; }
-    }
-    Ls[y * w + x] = c ? sum / c : 100;
-  }
-  for (const p of fgIdx) {
-    if (L[p * 3] >= INK_L || Math.hypot(L[p * 3 + 1], L[p * 3 + 2]) > INK_CHROMA) continue;
-    const v = Ls[p];
+    for (let yy = Math.max(0, y - 2); yy <= Math.min(h - 1, y + 2); yy++)
+      for (let xx = Math.max(0, x - 2); xx <= Math.min(w - 1, x + 2); xx++) {
+        const q = yy * w + xx;
+        if (fg[q]) { sum += L[q * 3]; c++; }
+      }
+    const v = Math.fround(sum / c);
     lab[p] = Kc + Math.min(KD - 1, Math.floor(Math.max(0, v) / (INK_L / KD)));
   }
   const vivid = new Set();
   for (let k = 0; k < Kc; k++) if (Math.hypot(C[k * 3 + 1], C[k * 3 + 2]) > 15) vivid.add(k);
-  return { lab: MAJ ? majority(lab, w, h, Kc + KD) : lab, ink: Kc, vivid };
+  return { lab, ink: Kc, vivid };
 }
 
-// Lọc đa số 3x3 để bỏ nhiễu điểm ảnh lẻ.
-function majority(lab, w, h, K) {
-  const out = new Int32Array(lab), cnt = new Int32Array(K);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const p = y * w + x;
-    if (lab[p] < 0) continue;
-    cnt.fill(0); cnt[lab[p]] += 2;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const xx = x + dx, yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
-      const l = lab[yy * w + xx];
-      if (l >= 0) cnt[l]++;
-    }
-    let best = lab[p], bc = -1;
-    for (let k = 0; k < K; k++) if (cnt[k] > bc) { bc = cnt[k]; best = k; }
-    out[p] = best;
-  }
-  return out;
-}
 
 // ---------- Giai đoạn 3: vùng liên thông và gộp vùng nhỏ ----------
 function components(lab, w, h) {
@@ -909,16 +901,15 @@ function components(lab, w, h) {
     if (lab[p] < 0 || seen[p]) continue;
     const l = lab[p];
     let qh = 0, qt = 0; q[qt++] = p; seen[p] = 1;
-    const pix = [];
     while (qh < qt) {
-      const c = q[qh++]; pix.push(c);
+      const c = q[qh++];
       const x = c % w, y = (c / w) | 0;
       if (x > 0 && !seen[c - 1] && lab[c - 1] === l) { seen[c - 1] = 1; q[qt++] = c - 1; }
       if (x < w - 1 && !seen[c + 1] && lab[c + 1] === l) { seen[c + 1] = 1; q[qt++] = c + 1; }
       if (y > 0 && !seen[c - w] && lab[c - w] === l) { seen[c - w] = 1; q[qt++] = c - w; }
       if (y < h - 1 && !seen[c + w] && lab[c + w] === l) { seen[c + w] = 1; q[qt++] = c + w; }
     }
-    comps.push({ label: l, pix });
+    comps.push({ label: l, pix: q.slice(0, qt) });
   }
   return comps;
 }
@@ -990,7 +981,7 @@ function dE00(L1, a1, b1, L2, a2, b2) {
 // Governor ngân sách vùng: chỉ chạy khi số vùng vượt GOV_B (ảnh dày chi tiết). Gộp dần các vùng có
 // trọng số "diện tích × ΔE2000 tới màu láng giềng gần nhất" nhỏ nhất, nên chi tiết nhỏ mà tương phản cao được giữ lâu nhất.
 // Ảnh dưới ngân sách không bị chạm vào (kết quả y hệt).
-const GOV_B = 16000, GOV_F = 0.8;
+const GOV_B = 9000, GOV_F = 0.8;
 function governBudget(lab, w, h, ink, vivid, rgb, GB = GOV_B) {
   const n = w * h, LL = labOf(rgb, n);
   for (let pass = 0; pass < 10; pass++) {
@@ -1039,11 +1030,6 @@ function governBudget(lab, w, h, ink, vivid, rgb, GB = GOV_B) {
   }
 }
 
-// Nét quá mỏng: sau khi làm mờ 3×3 đỉnh chỉ 1/3 < ISO nên không có đường bao; khi đó lấy đường bao trên lưới nhị phân.
-function loopsOf(pix, w, h, bb, iso) {
-  const l = contourLoops(pix, w, h, bb, iso);
-  return l.length ? l : contourLoops(pix, w, h, bb, 0.5, true);
-}
 
 // Điểm tiền cảnh còn nhãn −1 (vùng nhỏ không có láng giềng hợp lệ) nhận nhãn của điểm tiền cảnh gần nhất đã gán.
 function fillHoles(lab, w, h, fg) {
@@ -1062,87 +1048,8 @@ function fillHoles(lab, w, h, fg) {
 }
 
 // ---------- Giai đoạn 4: đường biên dưới điểm ảnh (marching squares, dưới điểm ảnh) ----------
-const CE = [[0, 3], [0, 1], [1, 2], [2, 3]];      // cạnh của từng góc: 0=trên, 1=phải, 2=dưới, 3=trái
-const EC = [[0, 1], [1, 2], [3, 2], [0, 3]];      // cặp góc nối qua từng cạnh (góc 0=TL,1=TR,2=BR,3=BL)
 
-function contourLoops(pix, w, h, bb, iso = ISO, raw = false) {
-  const pad = 2, x0 = bb.x0 - pad, y0 = bb.y0 - pad;
-  const cols = bb.x1 - bb.x0 + 1 + 2 * pad, rows = bb.y1 - bb.y0 + 1 + 2 * pad;
-  const f = new Float32Array(cols * rows);
-  for (const p of pix) f[((p / w | 0) - y0) * cols + (p % w - x0)] = 1;
-  const g = raw ? f : new Float32Array(cols * rows);
-  if (!raw) for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
-    let s = 0, c = 0;
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
-      const ii = i + di, jj = j + dj;
-      if (ii < 0 || jj < 0 || ii >= rows || jj >= cols) continue;
-      s += f[ii * cols + jj]; c++;
-    }
-    g[i * cols + j] = s / c;
-  }
-  return marchLoops(g, cols, rows, x0, y0, iso);
-}
 
-// Marching squares trên một trường vô hướng g (cols×rows), đỉnh lưới tại tâm điểm ảnh (x0, y0 là điểm ảnh của đỉnh [0,0]).
-function marchLoops(g, cols, rows, x0, y0, iso) {
-  const segA = [], segB = [], pts = new Map(), adj = new Map();
-  const RC = rows * cols;
-  for (let i = 0; i < rows - 1; i++) for (let j = 0; j < cols - 1; j++) {
-    const v = [g[i * cols + j], g[i * cols + j + 1], g[(i + 1) * cols + j + 1], g[(i + 1) * cols + j]];
-    const outI = [], inI = [];
-    for (let c = 0; c < 4; c++) (v[c] >= iso ? inI : outI).push(c);
-    if (outI.length === 0 || outI.length === 4) continue;
-    let pairs;
-    if (outI.length === 2) {
-      if (outI[1] - outI[0] === 2) {
-        const centreIn = (v[0] + v[1] + v[2] + v[3]) / 4 >= iso;
-        const base = centreIn ? outI : inI;
-        pairs = [CE[base[0]], CE[base[1]]];
-      } else {
-        const a = CE[outI[0]], b = CE[outI[1]];
-        pairs = [a.filter(e => !b.includes(e)).concat(b.filter(e => !a.includes(e)))];
-      }
-    } else {
-      pairs = [CE[outI.length === 1 ? outI[0] : inI[0]]];
-    }
-    const cornerPos = c => [j + (c === 1 || c === 2 ? 1 : 0), i + (c >= 2 ? 1 : 0)];
-    const ekey = e => e === 0 ? i * cols + j : e === 1 ? RC + i * cols + j + 1 : e === 2 ? (i + 1) * cols + j : RC + i * cols + j;
-    const epoint = e => {
-      const [a, b] = EC[e];
-      const va = v[a], vb = v[b];
-      const t = Math.abs(vb - va) < 1e-9 ? 0.5 : (iso - va) / (vb - va);
-      const pa = cornerPos(a), pb = cornerPos(b);
-      return [pa[0] + t * (pb[0] - pa[0]), pa[1] + t * (pb[1] - pa[1])];
-    };
-    for (const [ea, eb] of pairs) {
-      const ka = ekey(ea), kb = ekey(eb);
-      pts.set(ka, epoint(ea)); pts.set(kb, epoint(eb));
-      const s = segA.length;
-      segA.push(ka); segB.push(kb);
-      if (!adj.has(ka)) adj.set(ka, []); adj.get(ka).push(s);
-      if (!adj.has(kb)) adj.set(kb, []); adj.get(kb).push(s);
-    }
-  }
-  const used = new Uint8Array(segA.length), loops = [];
-  for (let s = 0; s < segA.length; s++) {
-    if (used[s]) continue;
-    used[s] = 1;
-    const start = segA[s];
-    let cur = segB[s];
-    const loop = [pts.get(start)];
-    let guard = 0;
-    while (cur !== start && guard++ < 2000000) {
-      loop.push(pts.get(cur));
-      let nx = -1;
-      for (const t of adj.get(cur)) if (!used[t]) { nx = t; break; }
-      if (nx < 0) break;
-      used[nx] = 1;
-      cur = segA[nx] === cur ? segB[nx] : segA[nx];
-    }
-    if (loop.length >= 3) loops.push(loop.map(([x, y]) => [x + x0 + 0.5, y + y0 + 0.5]));
-  }
-  return loops;
-}
 
 // ---------- Giai đoạn 5: Bézier có kiểm soát sai số (Schneider) ----------
 function bezPt(c, t) {
@@ -1275,17 +1182,6 @@ function hToS(h) {
   if (body.startsWith('0.')) body = body.slice(1);
   return sign + body;
 }
-function sepJoin(parts) {
-  let out = '', prev = null;
-  for (const p of parts) {
-    if (prev === null || /^[A-Za-z]/.test(p) || /[A-Za-z]$/.test(prev)) out += p;
-    else if (p[0] === '-') out += p;
-    else if (p[0] === '.' && prev.indexOf('.') >= 0) out += p;
-    else out += ' ' + p;
-    prev = p;
-  }
-  return out;
-}
 function relOk(prevS, relS, absS) {
   const a = Math.fround(Math.fround(parseFloat(prevS)) + Math.fround(parseFloat(relS))) === Math.fround(parseFloat(absS));
   const b = parseFloat(prevS) + parseFloat(relS) === parseFloat(absS);
@@ -1376,40 +1272,6 @@ function encodeD(d) {
   return parts.length ? joinFrom(null, parts) : '';
 }
 
-function loopPath(P, rdpEps, err) {
-  const n = P.length;
-  if (n < 4) return '';
-  const K = rdpIdx(P, rdpEps), m = K.length;
-  if (m < 4) {
-    return 'M' + P.map(fmtP).join(' L') + 'Z';
-  }
-  // Điểm góc: góc gấp lớn hơn CORNER_DEG tại điểm đã rút gọn.
-  let B = [];
-  for (let a = 0; a < m; a++) {
-    const v1 = sub(P[K[a]], P[K[(a - 1 + m) % m]]), v2 = sub(P[K[(a + 1) % m]], P[K[a]]);
-    const l1 = len(v1), l2 = len(v2);
-    if (l1 < 1e-9 || l2 < 1e-9) continue;
-    const ang = Math.acos(clamp(dot(v1, v2) / (l1 * l2), -1, 1));
-    if (ang > CORNER_DEG * Math.PI / 180) B.push(K[a]);
-  }
-  if (B.length < 2) B = [0, 1, 2, 3].map(j => K[Math.floor(j * m / 4)]);
-  B = [...new Set(B)].sort((a, b) => a - b);
-  let d = 'M' + fmtP(P[B[0]]);
-  for (let q = 0; q < B.length; q++) {
-    const s = B[q], e = B[(q + 1) % B.length];
-    const seg = [P[s]];
-    let idx = s;
-    do { idx = (idx + 1) % n; seg.push(P[idx]); } while (idx !== e);
-    const L = seg.length;
-    const t1 = norm(sub(seg[Math.min(2, L - 1)], seg[0]));
-    const t2 = norm(sub(seg[Math.max(L - 3, 0)], seg[L - 1]));
-    const cub = [];
-    fitCubic(seg, 0, L - 1, t1, t2, err, cub);
-    // Nhiều đường cong nối liền: viết một lệnh C rồi lặp bộ ba điểm (SVG cho phép lặp ngầm).
-    cub.forEach((c, k) => { d += (k === 0 ? ' C' : ' ') + fmtP(c[0]) + ' ' + fmtP(c[1]) + ' ' + fmtP(c[2]); });
-  }
-  return d + 'Z';
-}
 
 
 
@@ -1496,7 +1358,7 @@ function bgFit(prep) {
   return m && Object.assign(m, { idx });
 }
 
-const BG_RES_T = 30, BG_RES_GATE = 0.05, SCENE_K = 96, SCENE_B = 16000, BG_LEAK = true;
+const BG_RES_T = 30, BG_RES_GATE = 0.05, SCENE_K = 96, SCENE_B = 9000, BG_LEAK = true;
 const BG_ROB_T = 8, BG_ROB_FRAC = 0.8;
 // [bg-rescue] Nền không phải gradient đơn giản (trời nhiều sắc, ảnh chụp): phần điểm "nền" lệch khỏi mô hình quá BG_RES_T
 // chiếm từ BG_RES_GATE diện tích ảnh trở lên thì coi đó là nội dung chứ không phải nền.
@@ -1519,18 +1381,21 @@ function bgLeakFix(m, rgb, w, h, fg) {
   // xói mòn hình vuông bán kính r của vùng nền (ngoài ảnh tính là nền), tách ngang rồi dọc
   const tmp = new Uint8Array(n), E = new Uint8Array(n);
   for (let y = 0; y < h; y++) {
-    const row = y * w; let run = r;    // số điểm nền liên tiếp tính tới x + r (điểm ngoài ảnh tính là nền)
+    const row = y * w; let cnt = 0;   // số điểm tiền cảnh trong cửa sổ [x − r, x + r]
+    for (let x = 0; x < r && x < w; x++) cnt += fg[row + x];
     for (let x = 0; x < w; x++) {
-      let ok = 1;
-      for (let d = -r; d <= r && ok; d++) { const xx = x + d; if (xx >= 0 && xx < w && fg[row + xx]) ok = 0; }
-      tmp[row + x] = ok;
+      if (x + r < w) cnt += fg[row + x + r];
+      if (x - r - 1 >= 0) cnt -= fg[row + x - r - 1];
+      tmp[row + x] = cnt ? 0 : 1;
     }
   }
   for (let x = 0; x < w; x++) {
+    let cnt = 0;
+    for (let y = 0; y < r && y < h; y++) cnt += 1 - tmp[y * w + x];
     for (let y = 0; y < h; y++) {
-      let ok = 1;
-      for (let d = -r; d <= r && ok; d++) { const yy = y + d; if (yy >= 0 && yy < h && !tmp[yy * w + x]) ok = 0; }
-      E[y * w + x] = ok;
+      if (y + r < h) cnt += 1 - tmp[(y + r) * w + x];
+      if (y - r - 1 >= 0) cnt -= 1 - tmp[(y - r - 1) * w + x];
+      E[y * w + x] = cnt ? 0 : 1;
     }
   }
   // thành phần liên thông (8 lân cận) của E
@@ -1696,7 +1561,7 @@ function icmLabels(lab, w, h, rgb, ink) {
 // [grad] E5: vùng mượt (bóng mềm) tô bằng linearGradient 2 điểm dừng, khớp bình phương tối thiểu trên điểm nguồn (sRGB).
 // Mặt phẳng màu theo từng kênh → xấp xỉ hạng 1 (một trục, một vector đổi màu). Dùng khi phần dư < RHO·phương sai phẳng
 // và màu đổi dọc vùng >= SPAN (khoảng cách RGB).
-const GRAD_MINN = 30, GRAD_RHO = 0.75, GRAD_SPAN = 4;
+const GRAD_MINN = 8, GRAD_RHO = 1.0, GRAD_SPAN = 1;
 function fitGrad(pix, rgb, w) {
   const n = pix.length; if (n < GRAD_MINN) return null;
   let mx = 0, my = 0, m0 = 0, m1 = 0, m2 = 0;
@@ -1737,8 +1602,7 @@ function fitGrad(pix, rgb, w) {
 
 
 // ---------- [chain] Phân hoạch phẳng: biên giữa hai vùng được dò, làm mượt và khớp Bézier đúng MỘT lần ----------
-const CHAIN_ON = true;
-const CH_IT = 4, CH_CLAMP = 0.6, CH_TAUBIN = true, CH_ERR = 0.3, CH_LS = 0.3, CH_LM = 0.4;
+const CH_IT = 10, CH_CLAMP = 1.1, CH_TAUBIN = true, CH_ERR = 0.7, CH_LS = 0.8, CH_LM = 1;
 // biên mềm: ΔE76 giữa hai vùng <= SOFT_DE0 làm mượt hết mức, >= SOFT_DE1 giữ như cũ, nội suy ở giữa
 const SOFT_DE0 = 6, SOFT_DE1 = 16, SOFT_IT = 14, SOFT_CL = 1.6, SOFT_ERR = 0.8;
 // Làm thẳng: cubic gần như thẳng (hai điểm điều khiển cách dây cung <= tau) -> đoạn thẳng; gộp các đoạn thẳng liên tiếp gần như thẳng hàng (độ lệch <= tau2).
@@ -2057,8 +1921,8 @@ function buildSvg(prep, P) {
   const comps = components(lab, w, h);
   const parts = [], gdefs = [];
   const kept = comps.map(c => c.pix.length >= Math.min(MG_ABS, (c.label >= ink ? INK_MIN : (vivid.has(c.label) ? VIVID_MIN : P.minArea))));
-  let chainD = null;
-  if (CHAIN_ON) {
+  let chainD;
+  {
     const R = new Int32Array(w * h).fill(-1);
     comps.forEach((c, i) => { if (kept[i]) for (const p of c.pix) R[p] = i; });
     const regLab = comps.map(c => {
@@ -2079,7 +1943,7 @@ function buildSvg(prep, P) {
     }
     const n = c.pix.length;
     const hex = '#' + [r / n, g / n, b / n].map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
-    const d = chainD ? chainD[ci].join('') : loopsOf(c.pix, w, h, { x0, y0, x1, y1 }, ISO).map(l => loopPath(l, P.rdp, P.err)).join('');
+    const d = chainD[ci].join('');
     if (d) {
       const gr = c.label < ink ? fitGrad(c.pix, rgb, w) : null;
       let col = hex;
@@ -2090,7 +1954,7 @@ function buildSvg(prep, P) {
   parts.sort((a, b) => b.area - a.area);
   const bgRect = backgroundGradient(prep);
   const shD = {};
-  if (chainD && chainD.shared) {
+  if (chainD.shared) {
     const rk = new Map(); parts.forEach((p, i) => rk.set(p.ci, i));
     for (const s of chainD.shared) {
       const ra = rk.get(s.a), rb = rk.get(s.b);
@@ -2101,7 +1965,7 @@ function buildSvg(prep, P) {
   }
   const underS = parts.filter(p => shD[p.ci]).map(p => '<path stroke="' + p.col + '" d="' + encodeD(shD[p.ci].join(''), false) + '"/>').join('');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (prep.ow || w) + '" height="' + (prep.oh || h) + '" viewBox="0 0 ' + w + ' ' + h + '">\n' + bgRect
-    + (gdefs.length ? '<defs>' + gdefs.join('') + '</defs>' : '') + (chainD && chainD.shared ? '<g fill="none" stroke-width="2" stroke-linejoin="round">' + underS + '</g><g fill-rule="evenodd" stroke-width=".3" stroke-linejoin="round">' + parts.map(p => '<path fill="' + p.col + '" d="' + p.d + '"/>').join('') + '</g>\n</svg>\n' : '<g fill-rule="evenodd" stroke-width=".3" stroke-linejoin="round">' + parts.map(p => '<path fill="' + p.col + '" stroke="' + p.col + '" d="' + p.d + '"/>').join('') + '</g>\n</svg>\n');
+    + (gdefs.length ? '<defs>' + gdefs.join('') + '</defs>' : '') + (chainD.shared ? '<g fill="none" stroke-width="2" stroke-linejoin="round">' + underS + '</g><g fill-rule="evenodd" stroke-width=".3" stroke-linejoin="round">' + parts.map(p => '<path fill="' + p.col + '" d="' + p.d + '"/>').join('') + '</g>\n</svg>\n' : '<g fill-rule="evenodd" stroke-width=".3" stroke-linejoin="round">' + parts.map(p => '<path fill="' + p.col + '" stroke="' + p.col + '" d="' + p.d + '"/>').join('') + '</g>\n</svg>\n');
   return { svg, regions: parts.length, paths: parts.length, kb: svg.length / 1024, ctx: { w, h, rgb, fg: prep.fg, lab, bgRect } };
 }
 
@@ -2109,39 +1973,29 @@ function buildSvg(prep, P) {
 
 
   // ---------- chạy vector hóa ----------
-  const BASE = { K: 128, minArea: 12, rdp: 0.2, err: 0.3 };
-  let PREP = null, BEST = null;
+  const BASE = { K: 128, minArea: 24, rdp: 0.2, err: 0.3 };
   const setStat = t => { $('stat').textContent = t; };
-  const tick = () => new Promise(r => setTimeout(r, 0));
   // nhường một khung hình để giao diện kịp vẽ trạng thái "đang chạy" trước khi tính nặng (có chốt 80 ms phòng tab ẩn)
   const paint = () => new Promise(r => { let d = false; const f = () => { if (!d) { d = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 80); });
 
   async function run(){
     if(!src) return;
-    const job = ++jobId, input = src;
+    const job = ++jobId, input = src, big = input.w > input.ow;
+    if (big) flag('1');
     $('run').disabled = true; $('run').textContent = 'Đang chạy…'; $('dl').disabled = true; $('dlPng').disabled = true;
     setStat('Bước 1/2 · Đọc ảnh và tách nền… thường mất vài giây, trang có thể khựng nhẹ.');
     const __t = [performance.now()];
     await paint();
-    const cands = [{}];
     try {
       const prep = prepare({ w: input.w, h: input.h, rgba: input.px, k: input.w / input.ow }, true);
       prep.ow = input.ow; prep.oh = input.oh;
       __t.push(performance.now());
-      let best = null;
-      for (let i = 0; i < cands.length; i++) {
-        setStat('Bước 2/2 · Dựng vùng màu và đường nét…');
-        await paint();
-        const P = Object.assign({}, BASE, cands[i]);
-        const built = buildSvg(prep, P);
-        __t.push(performance.now());
-        const out = built;
-        __t.push(performance.now());
-        window.__stageMs = [__t[1] - __t[0], __t[2] - __t[1]].map(Math.round);
-        if (!best) best = out;   // một cấu hình: không cần chấm điểm
-      }
+      setStat('Bước 2/2 · Dựng vùng màu và đường nét…');
+      await paint();
+      const best = buildSvg(prep, BASE);
+      __t.push(performance.now());
+      window.__stageMs = [__t[1] - __t[0], __t[2] - __t[1]].map(Math.round);
       if (job !== jobId) { window.__n = (window.__n || 0) + 1; return; }   // ảnh đã đổi trong lúc chạy: bỏ kết quả cũ
-      BEST = best;
       svgBlob = new Blob([best.svg], { type: 'image/svg+xml' });
       if (svgPreviewUrl) URL.revokeObjectURL(svgPreviewUrl);
       svgPreviewUrl = URL.createObjectURL(svgBlob);
@@ -2158,11 +2012,13 @@ function buildSvg(prep, P) {
       toast('Có lỗi khi vector hóa ảnh này');
       window.__stat = 'error ' + err.message; window.__n = (window.__n || 0) + 1;
     } finally {
+      if (big) flag('');
       if (job === jobId) { $('run').disabled = false; $('run').textContent = 'Vector hóa'; }
     }
   }
 
   $('run').addEventListener('click', run);
+  if (!crashed) window.addEventListener('pagehide', () => flag(''));   // đóng trang bình thường không phải là sập
   $('dl').addEventListener('click', ()=>{ if(svgBlob) saveFile(svgBlob, 'vector-nhan-vat.svg'); });
   $('dlPng').addEventListener('click', async ()=>{
     if(!svgPreviewUrl) return;
